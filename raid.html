@@ -203,7 +203,7 @@ async function pollLb() {
     if (!boss) return;
     const n = await provider.getBlockNumber();
     const iface = new ethers.Interface(RAID_ABI);
-    const logs = await provider.getLogs({ address: RAID, fromBlock: Math.max(0, n - 500000), toBlock: n,
+    const logs = await provider.getLogs({ address: RAID, fromBlock: Math.max(0, n - 40000), toBlock: n,
       topics: [iface.getEvent("Hit").topicHash, ethers.zeroPadValue(ethers.toBeHex(boss.id), 32)] });
     const dmg = {};
     for (const l of logs) {
