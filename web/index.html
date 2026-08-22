@@ -12,7 +12,8 @@
   h1 { font-size: 22px; letter-spacing: 4px; }
   h1 .b { color: var(--bull); } h1 .r { color: var(--bear); }
   .sub { color: #6b8f6b; margin: 4px 0 14px; text-align: center; }
-  #court { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  #court { width: min(860px, 100%); height: auto; aspect-ratio: 43 / 21;
+           background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
   #hud { display: flex; gap: 26px; margin: 10px 0; align-items: baseline; flex-wrap: wrap; justify-content: center;}
   #hud .score { font-size: 34px; font-weight: 700; }
   .bull { color: var(--bull); } .bear { color: var(--bear); }
