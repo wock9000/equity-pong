@@ -1,9 +1,15 @@
-// Deployed to Robinhood Chain Testnet (chainId 46630) on 2026-08-22.
+// Deployed to Robinhood Chain Testnet (chainId 46630).
 export const RPC = "https://rpc.testnet.chain.robinhood.com";
 export const CHAIN_ID = 46630;
 export const PONG = "0xfca9450982319556b08378e1c949efbcb4052f01";
+
+// V1 (kept for history)
 export const GAME = "0x5812a98921cc0dc94578cb6aadf579c75c33e763";
-export const TAP_ETH = "0.0001"; // ~1.5% price move per tap vs 5% goal band → ~3-tap rallies
+
+// V2 — matches + prize pot
+export const GAME_V2 = "0xc32781011ef2e3cc41a6e16433ddbf4413d7f27f";
+export const TAP_ETH = "0.000005"; // ~1.5% of the seeded pool per tap
+export const FUND_ETH = "0.003";   // one-time game-key funding amount
 
 // Earnings Raid
 export const RAID = "0x28083d07c0ea3f89bbfbd0a6a1121d3b6d937b7f";

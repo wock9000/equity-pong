@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs — Equity Pong</title>
+<style>
+  :root { --bg:#000; --panel:#0b0e0d; --line:#1c2420; --green:#00C805; --red:#FF5000; --text:#fff; --muted:#6F767E; --gold:#F5C044; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 28px 18px 60px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); }
+  .brand h1 { font-size: 18px; letter-spacing: .14em; font-weight: 800; }
+  .brand h1 span { color: var(--green); }
+  nav a { color: var(--muted); text-decoration: none; margin-left: 16px; font-size: 13px; }
+  nav a:hover { color: var(--text); }
+  h2 { font-size: 20px; margin: 34px 0 10px; }
+  h2:first-of-type { margin-top: 0; }
+  h3 { font-size: 15px; margin: 20px 0 6px; color: var(--green); }
+  p, li { color: #c9d1c9; }
+  ul { padding-left: 20px; }
+  li { margin: 5px 0; }
+  code { background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font: 13px ui-monospace, Menlo, monospace; color: var(--green); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 12px 0; }
+  table { width: 100%; border-collapse: collapse; font: 13px ui-monospace, Menlo, monospace; }
+  td, th { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-family: system-ui; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+  td a { color: var(--green); word-break: break-all; }
+  .k { color: var(--gold); font-weight: 700; }
+  .warn { border-left: 3px solid var(--gold); padding: 10px 14px; background: #f5c04411; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 13.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="dot"></span><h1>EQUITY <span>PONG</span></h1></div>
+    <nav><a href="./">play</a><a href="raid.html">earnings raid</a></nav>
+  </header>
+
+  <h2>What is this?</h2>
+  <p>Equity Pong is a trading game where <b>the ball is the price</b>. Two teams — <span style="color:var(--green)">Bulls</span> and <span style="color:var(--red)">Bears</span> — fight over a ball that is literally the live price of a tiny on-chain market. Every tap is a real swap on Robinhood Chain testnet, confirmed in the next ~150&nbsp;ms block, ten blocks per second. The court you see is not a simulation of chain state; it <i>is</i> the chain state.</p>
+
+  <h2>How the physics works</h2>
+  <p>The game contract holds a micro constant-product AMM (ETH&nbsp;vs&nbsp;PONG). The ball's x-position is the pool price measured in basis points from the round's anchor price:</p>
+  <div class="card"><code>ball = (price / anchor − 1) × 10,000</code></div>
+  <ul>
+    <li><b style="color:var(--green)">Bull tap</b> = buy PONG with ETH → the price (ball) moves toward the bulls' goal.</li>
+    <li><b style="color:var(--red)">Bear tap</b> = sell PONG for ETH → the ball moves toward the bears' goal.</li>
+    <li>When the ball exits <b>±500bp</b> from the anchor, the team that pushed it out scores. The band re-anchors at the new price instantly — the scoring tap <i>is</i> the goal; no reset transaction, no pause in play.</li>
+  </ul>
+  <p>Because the ball is an AMM price, every push has real cost and real counterparty: you are always trading against everyone else playing, right now. That is the point of the demo — sub-second finality you can <i>feel</i>, because your swap and your rival's counter-swap land in consecutive 150&nbsp;ms blocks.</p>
+
+  <h2>The prize</h2>
+  <p>Matches run <span class="k">20 minutes</span>. The pot is funded by the players:</p>
+  <ul>
+    <li><b>1% of every tap's value</b> goes into the match pot (on top of the 0.3% LP fee that stays in the pool).</li>
+    <li>When the clock runs out, the team with <b>more goals</b> wins. Anyone can call <code>finalize()</code>.</li>
+    <li>The pot splits <b>pro-rata to your ETH-volume contributed on the winning team</b> that match. Claim with <code>claim(matchId)</code> — pull-based, no trust.</li>
+    <li>A tie rolls the entire pot into the next match. Pots compound until somebody wins.</li>
+  </ul>
+  <div class="warn">Your projected share is shown live in the side panel. Volume on the losing team earns nothing — flip sides when the game flips.</div>
+
+  <h2>Session keys — one signature, then no popups</h2>
+  <p>Wallet popups would kill a 10-actions-per-second game, so Equity Pong uses the session-key pattern:</p>
+  <ul>
+    <li>Connect your wallet once. It signs <b>a single transaction</b>: funding a fresh, randomly generated <b>game key</b> with ~0.003 testnet ETH.</li>
+    <li>The game key lives only in your browser tab's session storage. It signs every tap locally — zero popups, full speed.</li>
+    <li>Its permissions are exactly what it holds: a few dollars of testnet ETH and an open-mint test token. It can never touch your real wallet.</li>
+    <li><b>Cash out</b> sweeps whatever remains back to your wallet at any time. Close the tab and the key is gone.</li>
+  </ul>
+  <div class="warn">On mainnet, the same pattern is how every high-frequency on-chain game works (see: Break Solana, Sui 8192). The game key is a hot key — never fund it with more than you're playing with.</div>
+
+  <h2>How to play</h2>
+  <ul>
+    <li><b>1.</b> Get testnet ETH from the <a href="https://faucet.testnet.chain.robinhood.com" style="color:var(--green)">faucet</a> (one claim covers hundreds of taps; gas is ~0.01 gwei).</li>
+    <li><b>2.</b> Connect wallet → sign the one funding transaction. Or hit <i>solo burner</i> and fund the burner address yourself.</li>
+    <li><b>3.</b> Bulls tap ◀ to buy, Bears tap ▶ to sell. Bears need PONG — <code>mint 100 PONG</code> is open (20-minute cooldown).</li>
+    <li><b>4.</b> Watch the countdown. More goals than the other team when it hits zero = the pot, split by your volume.</li>
+  </ul>
+
+  <h2>Contracts (Robinhood Chain testnet, chainId 46630)</h2>
+  <div class="card">
+  <table>
+    <tr><th>contract</th><th>address</th></tr>
+    <tr><td>EquityPongV2 (game)</td><td><a href="https://explorer.testnet.chain.robinhood.com/address/0xc32781011ef2e3cc41a6e16433ddbf4413d7f27f">0xc32781011ef2e3cc41a6e16433ddbf4413d7f27f</a></td></tr>
+    <tr><td>PongToken (PONG)</td><td><a href="https://explorer.testnet.chain.robinhood.com/address/0xfca9450982319556b08378e1c949efbcb4052f01">0xfca9450982319556b08378e1c949efbcb4052f01</a></td></tr>
+    <tr><td>EarningsRaid</td><td><a href="https://explorer.testnet.chain.robinhood.com/address/0x28083d07c0ea3f89bbfbd0a6a1121d3b6d937b7f">0x28083d07c0ea3f89bbfbd0a6a1121d3b6d937b7f</a></td></tr>
+    <tr><td>MockPriceOracle</td><td><a href="https://explorer.testnet.chain.robinhood.com/address/0x195b76ad1b7b81f2f2271b3fc38cb3cdcda0512d">0x195b76ad1b7b81f2f2271b3fc38cb3cdcda0512d</a></td></tr>
+  </table>
+  </div>
+  <p>Source, tests (23/23), and deployment scripts: <a href="https://github.com/wock9000/equity-pong" style="color:var(--green)">github.com/wock9000/equity-pong</a>.</p>
+
+  <h2>FAQ</h2>
+  <h3>Is this real money?</h3>
+  <p>No. Testnet ETH and PONG are worthless. The mechanics — pot, prizes, swaps, claims — are real smart-contract mechanics running at production speed.</p>
+  <h3>Why does the ball move when nobody taps?</h3>
+  <p>Only vertically — that's court animation. The ball's x-position (the thing that scores) is always the on-chain price, interpolated by a spring so motion stays fluid between 300&nbsp;ms polls.</p>
+  <h3>What stops wash-trading the pot?</h3>
+  <p>Fees. Each tap pays 1% to the pot and 0.3% to the pool; volume-farming your own pot share is net-negative unless other people are playing. On testnet, volume is the engagement metric anyway.</p>
+  <h3>The mint button says cooldown.</h3>
+  <p>PONG mints are rate-limited to 100 per address per ~20 minutes. (Contract detail: on Arbitrum, <code>block.number</code> is the L1 block number, so the 100-block cooldown is measured in L1 blocks, not the L2's 150&nbsp;ms blocks.)</p>
+</div>
+</body>
+</html>
