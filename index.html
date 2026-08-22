@@ -3,367 +3,499 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Equity Pong</title>
+<title>Equity Pong — the ball is the price</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;500;600;700;800;900&display=swap">
 <style>
   :root {
-    --green: #00C805; --green-hi: #4BFF54; --red: #FF5000; --red-hi: #FF8A4B;
-    --gold: #F5C044; --text: #F7FAF7; --muted: #6F767E; --line: rgba(255,255,255,.08);
-    --glass: rgba(255,255,255,.035);
+    --bg: #000300;
+    --card: linear-gradient(155deg, rgba(14,22,14,.94), rgba(6,9,6,.94));
+    --line: rgba(0,200,5,.16);
+    --line2: rgba(255,255,255,.07);
+    --green: #00C805; --green2: #00E606; --green-hi: #7BFF7F;
+    --red: #FF5000; --red-hi: #FF8A4B;
+    --gold: #F5C044;
+    --ink: #F4FBF4; --dim: #7E8C7E; --radius: 18px;
   }
   * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; background: #000; overflow-x: hidden; }
+  html, body { height: 100%; }
   body {
-    color: var(--text); font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
-    font-feature-settings: "tnum" 1, "cv05" 1;
-    display: flex; flex-direction: column; align-items: center;
-    padding: 18px 16px 28px; gap: 14px;
     background:
-      radial-gradient(1200px 700px at 50% -10%, #06180a 0%, transparent 60%),
-      radial-gradient(900px 600px at 50% 110%, #180a06 0%, transparent 55%), #000;
+      linear-gradient(rgba(0,200,5,.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,200,5,.017) 1px, transparent 1px),
+      radial-gradient(1100px 560px at 78% -14%, #04220a 0%, transparent 62%),
+      radial-gradient(820px 500px at 4% 112%, #200a02 0%, transparent 60%),
+      var(--bg);
+    background-size: 48px 48px, 48px 48px, auto, auto, auto;
+    color: var(--ink); min-height: 100%;
+    font: 15px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-feature-settings: "tnum" 1;
   }
-  .shell { width: 100%; max-width: 1140px; }
+  .page { max-width: 1180px; margin: 0 auto; padding: 20px 20px 60px; }
+  a { color: var(--green); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-  /* ---------- top bar ---------- */
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
-  .brand { display: flex; align-items: center; gap: 11px; }
-  .orb { width: 11px; height: 11px; border-radius: 50%; background: var(--green);
-         box-shadow: 0 0 14px var(--green), 0 0 34px rgba(0,200,5,.45); animation: pulse 2.6s ease-in-out infinite; }
-  @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1) } 50% { opacity: .55; transform: scale(.82) } }
-  .brand h1 { font-size: 17px; font-weight: 800; letter-spacing: .2em; }
-  .brand h1 em { font-style: normal; color: var(--green); }
-  .topnav { display: flex; align-items: center; gap: 18px; }
-  .topnav a { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 500; transition: color .15s; }
-  .topnav a:hover { color: var(--text); }
-  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px;
-          background: var(--glass); border: 1px solid var(--line); font-size: 12px; color: var(--muted); font-weight: 500; }
-  .chip b { color: var(--text); font-weight: 700; }
+  /* ---------- header ---------- */
+  header { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 6px 0 18px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .orb { width: 12px; height: 12px; border-radius: 50%; background: var(--green);
+         box-shadow: 0 0 16px var(--green), 0 0 40px rgba(0,200,5,.5); animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; transform: scale(1) } 50% { opacity:.5; transform: scale(.8) } }
+  .brand h1 { font-family: Bungee, Inter, sans-serif; font-size: 23px; letter-spacing: .5px; color: var(--ink); }
+  .brand h1 em { font-style: normal; color: var(--green); text-shadow: 0 0 26px rgba(0,200,5,.4); }
+  .hdr-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .chip { font-size: 11px; font-weight: 600; letter-spacing: .5px; padding: 6px 11px; border-radius: 999px;
+          border: 1px solid var(--line2); background: rgba(10,14,10,.8); color: var(--dim); white-space: nowrap; }
+  .chip b { color: var(--ink); font-weight: 800; }
+  .chip.ok { color: var(--green); border-color: rgba(0,200,5,.32); }
+  .chip.warn { color: var(--gold); border-color: rgba(245,192,68,.3); }
+  .chip .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+               margin-right: 6px; box-shadow: 0 0 8px currentColor; }
+
+  /* ---------- layout ---------- */
+  main { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 16px; align-items: start;
+         animation: rise 340ms ease-out both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px) } }
+  @media (max-width: 940px) { main { grid-template-columns: minmax(0,1fr); } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+          box-shadow: 0 18px 44px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.03); }
+  .pad { padding: 18px; }
+  .rail { display: flex; flex-direction: column; gap: 14px; }
+  h3.k { font-size: 10.5px; font-weight: 800; letter-spacing: 1.6px; color: var(--dim); text-transform: uppercase; margin-bottom: 10px; }
 
   /* ---------- stage ---------- */
-  .stage { position: relative; border-radius: 22px; overflow: hidden;
-           border: 1px solid var(--line); background: linear-gradient(180deg, #070a08, #030403);
-           box-shadow: 0 40px 120px -40px rgba(0,200,5,.18), inset 0 1px 0 rgba(255,255,255,.04); }
-  #court { display: block; width: 100%; height: auto; }
-  .hud { position: absolute; inset: 0; pointer-events: none; padding: 20px 24px;
+  .stage { position: relative; overflow: hidden; border-radius: var(--radius); }
+  #court { display: block; width: 100%; }
+  .hud { position: absolute; inset: 0; padding: 18px 22px; pointer-events: none;
          display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; }
-  .team { display: flex; flex-direction: column; gap: 2px; }
-  .team.right { align-items: flex-end; }
-  .team .n { font-size: clamp(40px, 6vw, 68px); font-weight: 900; line-height: .92; letter-spacing: -.03em;
-             transition: transform .18s cubic-bezier(.34,1.56,.64,1); }
-  .team.bulls .n { color: var(--green); text-shadow: 0 0 44px rgba(0,200,5,.5); }
-  .team.bears .n { color: var(--red); text-shadow: 0 0 44px rgba(255,80,0,.5); }
-  .team .lbl { font-size: 10px; letter-spacing: .22em; color: var(--muted); font-weight: 700; }
-  .team .vol { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .team .n { font-family: Bungee, Inter, sans-serif; font-size: clamp(34px, 5vw, 56px); line-height: 1;
+             transition: transform .2s cubic-bezier(.34,1.56,.64,1); display: block; }
+  .team.bears .n { color: var(--red); text-shadow: 0 0 40px rgba(255,80,0,.45); }
+  .team.bulls .n { color: var(--green); text-shadow: 0 0 40px rgba(0,200,5,.45); }
+  .team .lbl { font-size: 9.5px; letter-spacing: 2px; color: var(--dim); font-weight: 800; }
+  .team.right { text-align: right; }
   .center { text-align: center; }
-  .bp { font-size: clamp(22px, 3.4vw, 34px); font-weight: 800; letter-spacing: -.02em; line-height: 1;
-        transition: transform .12s ease-out; }
-  .bpsub { font-size: 10.5px; color: var(--muted); letter-spacing: .16em; font-weight: 600; margin-top: 6px; }
-  .tension { width: 190px; height: 3px; margin: 9px auto 0; border-radius: 2px; background: rgba(255,255,255,.07); overflow: hidden; }
-  .tension i { display: block; height: 100%; width: 0%; border-radius: 2px; transition: width .1s linear, background .2s; }
-
-  /* combo + floaters live over the stage */
-  #floaters { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  .floater { position: absolute; font-weight: 800; font-size: 15px; animation: rise 1.05s cubic-bezier(.2,.7,.3,1) forwards; }
-  @keyframes rise { 0% { opacity: 0; transform: translateY(6px) scale(.8) } 18% { opacity: 1; transform: translateY(-4px) scale(1.08) }
-                    100% { opacity: 0; transform: translateY(-52px) scale(1) } }
-  #combo { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); font-weight: 900;
-           font-size: 42px; letter-spacing: -.02em; opacity: 0; pointer-events: none; }
-  #goalOverlay { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; pointer-events: none;
-                 backdrop-filter: blur(2px); }
-  #goalOverlay .txt { font-size: clamp(34px, 7vw, 74px); font-weight: 900; letter-spacing: .04em; }
+  .bpline { font-family: Bungee, Inter, sans-serif; font-size: clamp(24px, 3.2vw, 38px); line-height: 1;
+            transition: transform .12s ease-out; }
+  .bpline small { font-size: .45em; opacity: .55; }
+  .sub { font-size: 9.5px; letter-spacing: 1.8px; color: var(--dim); font-weight: 700; margin-top: 7px; }
+  .melt { font-size: 11px; color: var(--gold); margin-top: 6px; font-weight: 700; min-height: 14px; }
+  #floaters { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .floater { position: absolute; font-weight: 900; font-size: 15px; animation: floatUp 1s cubic-bezier(.2,.7,.3,1) forwards; }
+  @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%,4px) scale(.85) }
+                       20% { opacity: 1; transform: translate(-50%,-6px) scale(1.1) }
+                       100% { opacity: 0; transform: translate(-50%,-56px) scale(1) } }
+  #comboChip { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); opacity: 0;
+               font-family: Bungee, Inter, sans-serif; font-size: 34px; pointer-events: none; }
 
   /* ---------- controls ---------- */
   .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
-  .tap { position: relative; overflow: hidden; border-radius: 16px; cursor: pointer; user-select: none;
-         border: 1px solid; background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.01));
-         padding: 20px 16px; font-family: inherit; transition: transform .07s ease, box-shadow .2s, background .2s; }
-  .tap .big { font-size: 21px; font-weight: 800; letter-spacing: .04em; }
-  .tap .sm { font-size: 11.5px; font-weight: 500; opacity: .62; margin-top: 5px; letter-spacing: .05em; }
-  .tap:active { transform: scale(.978); }
-  #bull { color: var(--green); border-color: rgba(0,200,5,.35); }
-  #bear { color: var(--red);   border-color: rgba(255,80,0,.35); }
-  #bull:hover { background: rgba(0,200,5,.10); box-shadow: 0 0 44px -12px rgba(0,200,5,.6); }
-  #bear:hover { background: rgba(255,80,0,.10); box-shadow: 0 0 44px -12px rgba(255,80,0,.6); }
-  .tap .ink { position: absolute; border-radius: 50%; transform: translate(-50%,-50%) scale(0); opacity: .5;
-              animation: ink .5s ease-out forwards; pointer-events: none; }
-  @keyframes ink { to { transform: translate(-50%,-50%) scale(9); opacity: 0 } }
-  .keyhint { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 10px; letter-spacing: .04em; }
+  .tap { position: relative; overflow: hidden; border-radius: 15px; cursor: pointer; user-select: none;
+         border: 1px solid; padding: 18px 14px 20px; font: inherit; text-align: center;
+         background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.01));
+         transition: transform .08s ease, box-shadow .2s, background .2s; touch-action: none; }
+  .tap .big { font-family: Bungee, Inter, sans-serif; font-size: 20px; letter-spacing: .5px; }
+  .tap .sm { font-size: 11px; font-weight: 600; opacity: .6; margin-top: 6px; letter-spacing: .6px; }
+  .tap:active { transform: translateY(1px) scale(.99); }
+  .tap:focus-visible { outline: 3px solid rgba(0,200,5,.45); outline-offset: 3px; }
+  #bear { color: var(--red); border-color: rgba(255,80,0,.32); }
+  #bull { color: var(--green); border-color: rgba(0,200,5,.32); }
+  #bear:hover { background: rgba(255,80,0,.10); box-shadow: 0 0 44px -14px var(--red); }
+  #bull:hover { background: rgba(0,200,5,.10); box-shadow: 0 0 44px -14px var(--green); }
+  .charge { position: absolute; left: 0; bottom: 0; height: 3px; width: 0%; background: currentColor;
+            box-shadow: 0 0 12px currentColor; transition: width .05s linear; }
+  .ink { position: absolute; border-radius: 50%; transform: translate(-50%,-50%) scale(0); opacity: .35;
+         background: currentColor; animation: ink .55s ease-out forwards; pointer-events: none; }
+  @keyframes ink { to { transform: translate(-50%,-50%) scale(11); opacity: 0 } }
+  .hint { text-align: center; color: var(--dim); font-size: 11.5px; margin-top: 11px; }
+  .hint kbd { border: 1px solid var(--line2); border-radius: 5px; padding: 1px 5px; font-size: 10.5px; color: var(--ink); }
 
-  /* ---------- rail ---------- */
-  .rail { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
-  @media (max-width: 780px) { .rail { grid-template-columns: 1fr; } }
-  .panel { background: var(--glass); border: 1px solid var(--line); border-radius: 16px; padding: 15px 17px;
-           backdrop-filter: blur(12px); }
-  .panel h3 { font-size: 10px; letter-spacing: .2em; color: var(--muted); font-weight: 700; margin-bottom: 9px; }
-  .potrow { display: flex; align-items: center; gap: 12px; }
-  .potval { font-size: 25px; font-weight: 800; color: var(--gold); letter-spacing: -.02em; }
-  .ring { width: 44px; height: 44px; flex: none; }
-  .ring circle { fill: none; stroke-width: 4; }
+  /* ---------- stats ---------- */
+  .stat .k { font-size: 10px; font-weight: 700; letter-spacing: 1.3px; color: var(--dim); text-transform: uppercase; }
+  .stat .v { font-family: Bungee, Inter, sans-serif; font-size: 24px; color: var(--gold); margin: 4px 0 2px; }
+  .stat .s { font-size: 11.5px; color: var(--dim); }
+  .potrow { display: flex; align-items: center; gap: 14px; }
+  .ring { width: 52px; height: 52px; flex: none; }
+  .ring circle { fill: none; stroke-width: 4.5; }
   .ring .bg { stroke: rgba(255,255,255,.08); }
-  .ring .fg { stroke: var(--gold); stroke-linecap: round; transition: stroke-dashoffset .9s linear; }
-  .meta { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
-  .meta b { color: var(--text); }
-  .meta .win { color: var(--gold); font-weight: 700; }
-  .btn { font: 600 12.5px inherit; padding: 9px 14px; border-radius: 10px; cursor: pointer;
-         border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); transition: .15s; }
-  .btn:hover { border-color: rgba(0,200,5,.5); }
-  .btn.cta { background: var(--green); border-color: var(--green); color: #001a00; font-weight: 800; }
-  .btn.cta:hover { background: var(--green-hi); }
-  .btn.ghost { background: transparent; color: var(--muted); }
-  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-  .addr { font: 500 11px ui-monospace, Menlo, monospace; color: var(--muted); word-break: break-all; }
-  .status { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 12px; min-height: 15px; }
-  .live { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin-right: 6px;
-          box-shadow: 0 0 8px var(--green); }
+  .ring .fg { stroke: var(--gold); stroke-linecap: round; transition: stroke-dashoffset .95s linear; }
+  .split { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); margin-top: 12px;
+           padding-top: 11px; border-top: 1px dashed var(--line2); }
+  .split b { color: var(--ink); }
+  .win { color: var(--gold); font-weight: 800; }
+
+  /* ---------- buttons ---------- */
+  .btn { cursor: pointer; border-radius: 11px; padding: 11px 15px; font: 700 12.5px Inter, sans-serif;
+         letter-spacing: .3px; border: 1px solid var(--line2); background: rgba(255,255,255,.035); color: var(--ink);
+         transition: transform 70ms, border-color .15s, background .15s, box-shadow .2s; }
+  .btn:hover:not(:disabled) { border-color: rgba(0,200,5,.45); background: rgba(0,200,5,.07); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+  .btn:focus-visible { outline: 3px solid rgba(0,200,5,.45); outline-offset: 3px; }
+  .btn.primary { background: var(--green); border-color: var(--green); color: #001800; font-weight: 900; }
+  .btn.primary:hover:not(:disabled) { background: var(--green-hi); box-shadow: 0 0 30px rgba(0,200,5,.4); }
+  .btn.ghost { background: transparent; color: var(--dim); }
+  .btn.wide { width: 100%; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
+
+  /* ---------- steps ---------- */
+  .steps { counter-reset: s; display: flex; flex-direction: column; gap: 3px; }
+  .steps > div { counter-increment: s; display: grid; grid-template-columns: 26px minmax(0,1fr); column-gap: 11px; padding: 7px 0; }
+  .steps > div::before { content: counter(s); grid-row: 1/3; width: 24px; height: 24px; display: grid; place-items: center;
+                         border: 1px solid rgba(0,200,5,.34); border-radius: 50%; color: var(--green);
+                         font-size: 10.5px; font-weight: 900; }
+  .steps b { grid-column: 2; font-size: 12.5px; color: var(--ink); }
+  .steps span { grid-column: 2; font-size: 11.5px; color: var(--dim); }
+
+  /* ---------- wallet dialog ---------- */
+  .veil { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px;
+          background: rgba(0,4,0,.78); backdrop-filter: blur(16px) saturate(.8); animation: veil .16s ease-out both; }
+  @keyframes veil { from { opacity: 0 } }
+  .dialog { width: min(560px,100%); padding: 26px; border-radius: 22px; border: 1px solid rgba(0,200,5,.26);
+            background: radial-gradient(500px 190px at 20% 0%, rgba(0,200,5,.12), transparent 70%),
+                        linear-gradient(160deg, #0c170c 0%, #050805 70%);
+            box-shadow: 0 30px 100px rgba(0,0,0,.8); animation: dlg .22s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes dlg { from { opacity: 0; transform: translateY(14px) scale(.975) } }
+  .dialog .eyebrow { color: var(--green); font-size: 10px; font-weight: 900; letter-spacing: 2px; }
+  .dialog h2 { font-family: Bungee, Inter, sans-serif; font-size: clamp(20px,4vw,27px); margin: 6px 0 10px; }
+  .dialog p { color: var(--dim); font-size: 13.5px; margin-bottom: 18px; }
+  .opt { width: 100%; display: grid; grid-template-columns: 46px minmax(0,1fr) auto; align-items: center; gap: 13px;
+         padding: 14px; border-radius: 14px; border: 1px solid var(--line2); background: rgba(255,255,255,.025);
+         color: var(--ink); text-align: left; cursor: pointer; font: inherit; margin-bottom: 9px;
+         transition: transform .14s, border-color .14s, background .14s, box-shadow .14s; }
+  .opt:hover:not(:disabled) { transform: translateY(-2px); border-color: rgba(0,200,5,.45);
+                              background: rgba(0,200,5,.06); box-shadow: 0 12px 28px rgba(0,0,0,.35); }
+  .opt:disabled { opacity: .5; cursor: wait; }
+  .opt.featured { border-color: rgba(0,200,5,.42); background: linear-gradient(110deg, rgba(0,200,5,.13), rgba(0,200,5,.03)); }
+  .opt .ic { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 13px;
+             background: #050805; border: 1px solid var(--line2); font-size: 20px; }
+  .opt strong { display: block; font-size: 14.5px; }
+  .opt small { display: block; color: var(--dim); font-size: 11.5px; margin-top: 3px; }
+  .opt .tag { padding: 5px 8px; border-radius: 999px; background: var(--green); color: #001800;
+              font-size: 9px; font-weight: 900; letter-spacing: 1px; }
+  .dialog .foot { text-align: center; color: #55654f; font-size: 11px; margin-top: 14px; }
+
+  /* ---------- toasts ---------- */
+  .toasts { position: fixed; right: 16px; bottom: 16px; z-index: 80; display: flex; flex-direction: column;
+            gap: 8px; max-width: min(78vw, 340px); }
+  .toast { border: 1px solid var(--line); background: #071007; color: var(--ink); padding: 10px 13px;
+           border-radius: 11px; font-size: 12.5px; box-shadow: 0 10px 30px rgba(0,0,0,.6);
+           animation: slide .18s ease-out; }
+  .toast.ok { border-color: rgba(0,200,5,.45); color: var(--green); }
+  .toast.err { border-color: rgba(255,80,0,.45); color: var(--red-hi); }
+  .toast.gold { border-color: rgba(245,192,68,.45); color: var(--gold); }
+  @keyframes slide { from { transform: translateX(22px); opacity: 0 } }
+
+  .addr { font: 500 11px ui-monospace, Menlo, monospace; color: var(--dim); word-break: break-all; }
   .hidden { display: none !important; }
+  @media (max-width: 600px) {
+    .page { padding-inline: 13px; }
+    .brand h1 { font-size: 18px; }
+    .hud { padding: 12px 14px; }
+    .veil { padding: 0; place-items: end center; }
+    .dialog { width: 100%; border-radius: 22px 22px 0 0; padding: 22px 18px calc(20px + env(safe-area-inset-bottom)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
 </style>
 </head>
 <body>
-<div class="shell">
-  <div class="topbar">
+<div class="page">
+  <header>
     <div class="brand"><span class="orb"></span><h1>EQUITY <em>PONG</em></h1></div>
-    <div class="topnav">
-      <span class="chip"><span class="live"></span><b id="blkrate">—</b> blk/s</span>
-      <span class="chip" id="latencyChip">tap→block <b id="lat">—</b></span>
-      <a href="docs.html">docs</a>
-      <a href="raid.html">raid</a>
-      <a id="explorerLink" target="_blank" href="#">contract</a>
+    <div class="hdr-right">
+      <span class="chip ok" id="chipLive"><span class="dot"></span><b id="blk">—</b> blk/s</span>
+      <span class="chip" id="chipLat">tap→chain <b id="lat">—</b></span>
+      <span class="chip warn" id="chipGrav">gravity <b>30s</b></span>
+      <a class="chip" href="docs.html">docs</a>
+      <a class="chip" href="raid.html">raid</a>
     </div>
-  </div>
+  </header>
 
-  <div class="stage" id="stage">
-    <canvas id="court"></canvas>
-    <div class="hud">
-      <div class="team bears"><span class="n" id="sBear">0</span><span class="lbl">BEARS</span><span class="vol" id="vBull"></span></div>
-      <div class="center">
-        <div class="bp" id="bp">0<span style="font-size:.5em;opacity:.6"> BP</span></div>
-        <div class="bpsub">FROM ANCHOR &middot; GOAL AT 500</div>
-        <div class="tension"><i id="tension"></i></div>
+  <main>
+    <section>
+      <div class="card stage" id="stage">
+        <canvas id="court"></canvas>
+        <div class="hud">
+          <div class="team bears"><span class="n" id="sBear">0</span><span class="lbl">BEARS</span></div>
+          <div class="center">
+            <div class="bpline" id="bp">0<small> BP</small></div>
+            <div class="sub">ANCHOR ← GRAVITY → GOAL 500</div>
+            <div class="melt" id="melt"></div>
+          </div>
+          <div class="team bulls right"><span class="n" id="sBull">0</span><span class="lbl">BULLS</span></div>
+        </div>
+        <div id="floaters"></div>
+        <div id="comboChip"></div>
       </div>
-      <div class="team bulls right"><span class="n" id="sBull">0</span><span class="lbl">BULLS</span><span class="vol" id="vBear"></span></div>
-    </div>
-    <div id="floaters"></div>
-    <div id="combo"></div>
-    <div id="goalOverlay"><div class="txt" id="goalTxt"></div></div>
-  </div>
 
-  <div class="controls">
-    <button class="tap" id="bear"><div class="big">◀ BEAR</div><div class="sm">SELL &middot; DRIVE PRICE DOWN</div></button>
-    <button class="tap" id="bull"><div class="big">BULL ▶</div><div class="sm">BUY &middot; DRIVE PRICE UP</div></button>
-  </div>
-  <div class="keyhint">← sells · → buys · hold to rally &middot; every tap is a real swap &middot; 1% of each tap funds the pot</div>
-
-  <div class="rail">
-    <div class="panel">
-      <h3>MATCH POT</h3>
-      <div class="potrow">
-        <svg class="ring" viewBox="0 0 44 44"><circle class="bg" cx="22" cy="22" r="19"/>
-          <circle class="fg" id="ring" cx="22" cy="22" r="19" stroke-dasharray="119.4" stroke-dashoffset="0"
-                  transform="rotate(-90 22 22)"/></svg>
-        <div><div class="potval" id="pot">0</div><div class="meta" style="margin:0" id="potMeta">match #1</div></div>
+      <div class="controls">
+        <button class="tap" id="bear"><div class="big">◀ BEAR</div><div class="sm">SELL · HOLD TO CHARGE</div><i class="charge" id="chBear"></i></button>
+        <button class="tap" id="bull"><div class="big">BULL ▶</div><div class="sm">BUY · HOLD TO CHARGE</div><i class="charge" id="chBull"></i></button>
       </div>
-      <div class="meta" id="shareMeta">your share if it ends now: <b>—</b></div>
-    </div>
+      <div class="hint">tap for a jab · hold up to <b>3×</b> for a heavy push · <kbd>←</kbd> <kbd>→</kbd> work too — but your lead melts every second</div>
+    </section>
 
-    <div class="panel" id="playPanel">
-      <h3>PLAY</h3>
-      <div id="connectBox">
-        <div class="meta" style="margin:0 0 4px">One signature funds a tab-local game key. After that every tap signs
-          itself — no popups, no waiting.</div>
-        <div class="btnrow">
-          <button class="btn cta" id="btnConnect">connect wallet</button>
-          <button class="btn ghost" id="btnSolo">solo burner</button>
+    <aside class="rail">
+      <div class="card pad">
+        <h3 class="k">Match pot</h3>
+        <div class="potrow">
+          <svg class="ring" viewBox="0 0 52 52"><circle class="bg" cx="26" cy="26" r="22"/>
+            <circle class="fg" id="ring" cx="26" cy="26" r="22" stroke-dasharray="138.2" stroke-dashoffset="0" transform="rotate(-90 26 26)"/></svg>
+          <div class="stat"><div class="v" id="pot">0</div><div class="s" id="potSub">match #1</div></div>
+        </div>
+        <div class="split"><span>this match</span><span><b id="gB" style="color:var(--red)">0</b> – <b id="gR" style="color:var(--green)">0</b></span></div>
+        <div class="split" style="border:0;padding-top:6px"><span id="shareLine">your share if it ends now: <b>—</b></span></div>
+        <div class="btnrow"><button class="btn wide hidden" id="btnClaim">claim winnings</button></div>
+      </div>
+
+      <div class="card pad" id="youCard">
+        <h3 class="k">You</h3>
+        <div id="notPlaying">
+          <div class="steps">
+            <div><b>One signature</b><span>funds a game key that lives in this tab</span></div>
+            <div><b>Zero popups</b><span>every tap signs itself, ~60ms to chain</span></div>
+            <div><b>Out-push gravity</b><span>reach ±500bp before your lead melts</span></div>
+          </div>
+          <div class="btnrow"><button class="btn primary wide" id="btnPlay">play now</button></div>
+        </div>
+        <div id="playing" class="hidden">
+          <div class="stat"><div class="k">game key</div><div class="addr" id="keyAddr"></div></div>
+          <div class="split"><span>balance</span><span id="keyBal">—</span></div>
+          <div class="split" style="border:0;padding-top:6px"><span>your volume</span><span id="myVol">—</span></div>
+          <div class="btnrow">
+            <button class="btn" id="btnTop">top up</button>
+            <button class="btn" id="btnCash">cash out</button>
+            <button class="btn ghost" id="btnSnd">sound on</button>
+          </div>
         </div>
       </div>
-      <div id="sessionBox" class="hidden">
-        <div class="addr" id="keyAddr"></div>
-        <div class="meta" id="keyBal"></div>
+
+      <div class="card pad">
+        <h3 class="k">Equip</h3>
+        <div class="s" style="color:var(--dim);font-size:12px">Bears sell PONG, so bears need PONG. Minting is open and free.</div>
         <div class="btnrow">
-          <button class="btn ghost" id="btnTopup">top up</button>
-          <button class="btn ghost" id="btnCash">cash out</button>
-          <button class="btn ghost" id="btnSound">sound: on</button>
+          <a class="btn" target="_blank" href="https://faucet.testnet.chain.robinhood.com">faucet ↗</a>
+          <button class="btn" id="btnMint">mint PONG</button>
+          <a class="btn ghost" id="ex" target="_blank" href="#">contract ↗</a>
         </div>
       </div>
-    </div>
+    </aside>
+  </main>
+</div>
 
-    <div class="panel">
-      <h3>EQUIP</h3>
-      <div class="meta" style="margin:0">Bears sell PONG, so bears need PONG. Mint is open (rate-limited ~20 min).</div>
-      <div class="btnrow">
-        <a class="btn" target="_blank" href="https://faucet.testnet.chain.robinhood.com">faucet ↗</a>
-        <button class="btn" id="btnMint">mint PONG</button>
-      </div>
-      <div class="meta" id="queueMeta">queue: idle</div>
-    </div>
+<div class="toasts" id="toasts"></div>
+
+<div class="veil hidden" id="veil">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <span class="eyebrow">STEP INTO THE COURT</span>
+    <h2 id="dlgTitle">How do you want to play?</h2>
+    <p>Equity Pong signs a transaction for every tap. To keep it instant, a throwaway
+       game key does the signing — it only ever holds pocket change.</p>
+    <button class="opt featured" id="optWallet">
+      <span class="ic">◎</span>
+      <span><strong>Connect a wallet</strong><small>One signature funds your game key. Cash out anytime.</small></span>
+      <span class="tag">BEST</span>
+    </button>
+    <button class="opt" id="optBurner">
+      <span class="ic">▸</span>
+      <span><strong>Solo burner</strong><small>No wallet needed — fund the key from the faucet yourself.</small></span>
+      <span>›</span>
+    </button>
+    <div class="foot">testnet only · PONG and testnet ETH have no value</div>
   </div>
-  <div class="status" id="status"></div>
 </div>
 
 <script type="module">
 import { ethers } from "https://esm.sh/ethers@6.13.4";
-import { RPC, CHAIN_ID, PONG, GAME_V2, FUND_ETH } from "./config.js";
+import { RPC, CHAIN_ID, PONG, GAME_V3, FUND_ETH } from "./config.js";
 
-const GAME_ABI = [
-  "function matchState() view returns (uint256 id, uint64 startTs, uint64 endTs, uint32 gBull, uint32 gBear, uint256 pot, bool finalized, int8 winner, int256 ball, uint64 nowTs)",
-  "function matches(uint256) view returns (uint64 startTs, uint64 endTs, uint32 goalsBulls, uint32 goalsBears, uint256 pot, uint256 volBulls, uint256 volBears, bool finalized, int8 winner)",
-  "function contribution(uint256,uint8,address) view returns (uint256)",
-  "function reserveEth() view returns (uint256)",
-  "function reservePong() view returns (uint256)",
-  "function anchor() view returns (uint256)",
-  "function scoreBulls() view returns (uint256)",
-  "function scoreBears() view returns (uint256)",
-  "function totalTaps() view returns (uint256)",
+const ABI = [
+  "function snapshot() view returns (tuple(uint128 rEth,uint128 rPong,uint256 anchorNow,int256 ball,uint64 id,uint64 endTs,uint32 gBull,uint32 gBear,uint128 pot,uint128 volBull,uint128 volBear,uint256 taps,uint64 nowTs,uint64 decay,uint256 scoreBull,uint256 scoreBear))",
+  "function contribution(uint64,uint8,address) view returns (uint256)",
+  "function claimable(uint64,address) view returns (uint256)",
   "function tapBull(uint256) payable returns (uint256)",
   "function tapBear(uint256,uint256) returns (uint256)",
-  "function claim(uint256)",
+  "function claim(uint64)",
 ];
-const PONG_ABI = [
-  "function mint(uint256)", "function balanceOf(address) view returns (uint256)",
-  "function approve(address,uint256) returns (bool)",
-  "function allowance(address,address) view returns (uint256)",
-];
+const PONG_ABI = ["function mint(uint256)", "function balanceOf(address) view returns (uint256)",
+  "function approve(address,uint256) returns (bool)", "function allowance(address,address) view returns (uint256)"];
+
 const $ = id => document.getElementById(id);
-const RPC_URL = new URLSearchParams(location.search).get("rpc")
-  || localStorage.getItem("pong_rpc") || RPC;
-const provider = new ethers.JsonRpcProvider(RPC_URL, CHAIN_ID,
-  { staticNetwork: true, batchMaxCount: 12, batchStallTime: 12 });
-const game = new ethers.Contract(GAME_V2, GAME_ABI, provider);
+const RPC_URL = new URLSearchParams(location.search).get("rpc") || localStorage.getItem("pong_rpc") || RPC;
+const provider = new ethers.JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true, batchMaxCount: 8, batchStallTime: 12 });
+const game = new ethers.Contract(GAME_V3, ABI, provider);
 const pong = new ethers.Contract(PONG, PONG_ABI, provider);
-const gameIface = new ethers.Interface(GAME_ABI);
-const setStatus = t => $("status").textContent = t;
+const iface = new ethers.Interface(ABI);
 const short = a => a ? a.slice(0, 6) + "…" + a.slice(-4) : "";
+const F = (w, d = 4) => (+ethers.formatEther(w || 0)).toFixed(d);
 
-/* =======================================================================
-   1. NETCODE — client-side prediction, pre-nonced fire-and-forget sends
-   ======================================================================= */
-const CHAIN = { E: 0n, P: 0n, anchor: 0n, sBull: 0, sBear: 0, taps: 0, match: null, ready: false };
-const SIM   = { E: 0n, P: 0n, anchor: 0n, ball: 0, inflight: 0 };   // optimistic mirror
-const FEE_BPS = 30n, PROTO_BPS = 100n, GOAL = 500;
+function toast(msg, kind = "") {
+  const t = document.createElement("div");
+  t.className = "toast " + kind; t.textContent = msg;
+  $("toasts").appendChild(t);
+  setTimeout(() => { t.style.opacity = "0"; t.style.transition = "opacity .3s"; setTimeout(() => t.remove(), 320); }, 3400);
+}
 
-function simBall() {
-  if (SIM.P === 0n || SIM.anchor === 0n) return 0;
-  const price = (SIM.E * 10n ** 18n) / SIM.P;
-  return Number((price * 10000n) / SIM.anchor) - 10000;
+/* ============ gravity-aware simulation (mirrors the contract exactly) ============ */
+const DECAY = 30n, GOAL = 500, FEE = 30n, PROTO = 100n;
+const S = { E: 0n, P: 0n, anchor: 0n, anchorTs: 0n, skew: 0, ready: false,
+            id: 1n, endTs: 0, pot: 0n, gB: 0, gR: 0, sB: 0, sR: 0, taps: 0n, volB: 0n, volR: 0n };
+const chainNow = () => BigInt(Math.floor((Date.now() + S.skew) / 1000));
+(function hydrate() {                       // offline-first: last known state, instantly
+  try {
+    const c = JSON.parse(localStorage.getItem("pong_state_v3") || "null");
+    if (!c) return;
+    S.E = BigInt(c.E); S.P = BigInt(c.P); S.anchor = BigInt(c.anchor);
+    S.anchorTs = BigInt(Math.floor(Date.now() / 1000));   // treat as fresh; sync corrects
+    S.id = BigInt(c.id); S.endTs = c.endTs; S.pot = BigInt(c.pot);
+    S.gB = c.gB; S.gR = c.gR; S.sB = c.sB; S.sR = c.sR;
+    S.ready = true;
+  } catch (e) {}
+})();
+function priceOf(E, P) { return P === 0n ? 0n : (E * 10n ** 18n) / P; }
+function anchorAt(ts) {
+  if (S.anchor === 0n) return 0n;
+  const el = ts > S.anchorTs ? ts - S.anchorTs : 0n;
+  if (el === 0n) return S.anchor;
+  const p = priceOf(S.E, S.P);
+  if (el >= DECAY) return p;
+  return p > S.anchor ? S.anchor + ((p - S.anchor) * el) / DECAY
+                      : S.anchor - ((S.anchor - p) * el) / DECAY;
 }
-/** exact mirror of the contract's tapBull math */
-function predictBull(valueWei) {
-  const fee = (valueWei * PROTO_BPS) / 10000n;
-  const inEff = ((valueWei - fee) * (10000n - FEE_BPS)) / 10000n;
-  const out = (SIM.P * inEff) / (SIM.E + inEff);
-  SIM.E += valueWei - fee; SIM.P -= out;
-  return out;
+/** continuous ball: gravity makes this move even with zero transactions */
+function ballNow() {
+  const p = priceOf(S.E, S.P), a = anchorAt(chainNow());
+  if (!p || !a) return 0;
+  // sub-second smoothness: interpolate the decay between whole seconds
+  const frac = ((Date.now() + S.skew) % 1000) / 1000;
+  const aNext = (() => {
+    const ts = chainNow() + 1n, el = ts > S.anchorTs ? ts - S.anchorTs : 0n;
+    if (el >= DECAY) return p;
+    return p > S.anchor ? S.anchor + ((p - S.anchor) * el) / DECAY
+                        : S.anchor - ((S.anchor - p) * el) / DECAY;
+  })();
+  const aa = Number(a) + (Number(aNext) - Number(a)) * frac;
+  return aa === 0 ? 0 : (Number(p) * 10000) / aa - 10000;
 }
-function predictBear(amountIn) {
-  const inEff = (amountIn * (10000n - FEE_BPS)) / 10000n;
-  const out = (SIM.E * inEff) / (SIM.P + inEff);
-  SIM.P += amountIn; SIM.E -= out;
-  return out;
-}
-function applyGoalLocally() {
-  const b = simBall();
-  if (Math.abs(b) >= GOAL) {
-    const bulls = b > 0;
-    SIM.anchor = (SIM.E * 10n ** 18n) / SIM.P;
-    return bulls;
+function settleAnchor() { S.anchor = anchorAt(chainNow()); S.anchorTs = chainNow(); }
+function predict(bull, size) {
+  settleAnchor();
+  if (bull) {
+    const fee = (size * PROTO) / 10000n;
+    const inEff = ((size - fee) * (10000n - FEE)) / 10000n;
+    const out = (S.P * inEff) / (S.E + inEff);
+    S.E += size - fee; S.P -= out;
+  } else {
+    const inEff = (size * (10000n - FEE)) / 10000n;
+    const out = (S.E * inEff) / (S.P + inEff);
+    const fee = (out * PROTO) / 10000n;
+    S.E -= out; S.P += size;
+  }
+  const b = ballNow();
+  if (Math.abs(b) >= GOAL) {                       // local goal: re-anchor like the contract
+    S.anchor = priceOf(S.E, S.P); S.anchorTs = chainNow();
+    return b > 0;
   }
   return null;
 }
-
-/** Signed-tx pump: local nonce, fixed gas, no receipt waiting. */
-class Pump {
-  constructor() { this.nonce = null; this.gas = 400000n; this.fee = 20000000n; this.queue = 0; this.sent = 0; }
-  async prime(wallet) {
-    this.wallet = wallet;
-    this.nonce = await provider.getTransactionCount(wallet.address, "pending");
-    const blk = await provider.getBlock("latest");
-    this.fee = ((blk?.baseFeePerGas ?? 10000000n) * 3n) / 2n;
-  }
-  /** returns immediately; signing is local (~1ms), POST is fire-and-forget */
-  fire(to, data, value = 0n) {
-    if (this.nonce === null) return null;
-    const nonce = this.nonce++;
-    const t0 = performance.now();
-    this.queue++;
-    this.wallet.signTransaction({
-      to, data, value, nonce, chainId: CHAIN_ID, type: 2,
-      gasLimit: this.gas, maxFeePerGas: this.fee, maxPriorityFeePerGas: 0n,
-    }).then(raw =>
-      fetch(RPC_URL, { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: nonce, method: "eth_sendRawTransaction", params: [raw] }) })
-      .then(r => r.json())
-    ).then(res => {
-      this.queue--;
-      if (res?.error) {
-        const m = res.error.message || "";
-        if (/nonce/i.test(m)) this.resync();
-        else if (/rate limit/i.test(m)) setStatus("chain is rate-limiting — taps queued");
-      } else { this.sent++; lat.push(performance.now() - t0); if (lat.length > 12) lat.shift(); }
-    }).catch(() => { this.queue--; });
-    return nonce;
-  }
-  async resync() {
-    try { this.nonce = await provider.getTransactionCount(this.wallet.address, "pending"); } catch (e) {}
-  }
+/** seconds until the current lead melts under GOAL-relevance */
+function meltSeconds() {
+  const b = Math.abs(ballNow());
+  if (b < 8) return 0;
+  const left = Number(DECAY) - Number(chainNow() - S.anchorTs);
+  return Math.max(0, left);
 }
-const pump = new Pump();
-const lat = [];
 
-/* =======================================================================
-   2. SESSION KEY — one wallet signature, then everything is local
-   ======================================================================= */
-let injected = null, walletAddr = null, key = null;
-const stored = sessionStorage.getItem("pong_gamekey") || localStorage.getItem("pong_burner");
-if (stored) adoptKey(new ethers.Wallet(stored, provider));
+/* ============ tx pump: local nonce, fixed gas, fire-and-forget ============ */
+class Pump {
+  constructor() { this.nonce = null; this.gas = 260000n; this.fee = 20000000n; this.q = 0; this.sent = 0; }
+  async prime(w) {
+    this.w = w;
+    this.nonce = await provider.getTransactionCount(w.address, "pending");
+    const b = await provider.getBlock("latest");
+    this.fee = ((b?.baseFeePerGas ?? 10000000n) * 3n) / 2n;
+  }
+  fire(data, value = 0n) {
+    if (this.nonce === null) return;
+    const n = this.nonce++, t0 = performance.now();
+    this.q++;
+    this.w.signTransaction({ to: GAME_V3, data, value, nonce: n, chainId: CHAIN_ID, type: 2,
+      gasLimit: this.gas, maxFeePerGas: this.fee, maxPriorityFeePerGas: 0n })
+      .then(raw => fetch(RPC_URL, { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: n, method: "eth_sendRawTransaction", params: [raw] }) }).then(r => r.json()))
+      .then(res => {
+        this.q--;
+        if (res?.error) {
+          if (/nonce/i.test(res.error.message)) this.resync();
+          else if (/insufficient/i.test(res.error.message)) toast("game key is out of ETH — top up", "err");
+        } else { this.sent++; lat.push(performance.now() - t0); if (lat.length > 10) lat.shift(); }
+      }).catch(() => { this.q--; });
+  }
+  async resync() { try { this.nonce = await provider.getTransactionCount(this.w.address, "pending"); } catch (e) {} }
+}
+const pump = new Pump(), lat = [];
 
-function adoptKey(w) {
+/* ============ session key ============ */
+let injected = null, wallet = null, key = null, ethBal = 0n, pongBal = 0n, balLoaded = false;
+const saved = sessionStorage.getItem("pong_gamekey") || localStorage.getItem("pong_burner");
+if (saved) adopt(new ethers.Wallet(saved, provider));
+
+function adopt(w) {
   key = w;
   sessionStorage.setItem("pong_gamekey", w.privateKey);
-  $("connectBox").classList.add("hidden");
-  $("sessionBox").classList.remove("hidden");
-  $("keyAddr").textContent = "game key " + w.address;
-  walletAddr = walletAddr || sessionStorage.getItem("pong_wallet");
-  pump.prime(w).then(() => setStatus("ready — tap to play")).catch(() => {});
-  equip();
+  wallet = wallet || sessionStorage.getItem("pong_wallet");
+  $("notPlaying").classList.add("hidden");
+  $("playing").classList.remove("hidden");
+  $("keyAddr").textContent = w.address;
+  pump.prime(w).catch(() => {});
+  equip(); balances();
 }
-$("btnConnect").onclick = async () => {
-  if (!window.ethereum) return setStatus("no wallet extension found — use solo burner");
+$("btnPlay").onclick = () => $("veil").classList.remove("hidden");
+$("veil").onclick = e => { if (e.target.id === "veil") $("veil").classList.add("hidden"); };
+$("optWallet").onclick = async () => {
+  if (!window.ethereum) return toast("no wallet extension found — try solo burner", "err");
+  const btn = $("optWallet"); btn.disabled = true;
   try {
     injected = new ethers.BrowserProvider(window.ethereum);
-    walletAddr = ethers.getAddress((await injected.send("eth_requestAccounts", []))[0]);
+    wallet = ethers.getAddress((await injected.send("eth_requestAccounts", []))[0]);
     if (Number((await injected.getNetwork()).chainId) !== CHAIN_ID) {
-      const params = { chainId: "0xB626", chainName: "Robinhood Chain Testnet",
+      const p = { chainId: "0xB626", chainName: "Robinhood Chain Testnet",
         nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
         rpcUrls: [RPC], blockExplorerUrls: ["https://explorer.testnet.chain.robinhood.com"] };
-      try { await injected.send("wallet_switchEthereumChain", [{ chainId: params.chainId }]); }
-      catch (e) { await injected.send("wallet_addEthereumChain", [params]); }
+      try { await injected.send("wallet_switchEthereumChain", [{ chainId: p.chainId }]); }
+      catch { await injected.send("wallet_addEthereumChain", [p]); }
       injected = new ethers.BrowserProvider(window.ethereum);
     }
-    sessionStorage.setItem("pong_wallet", walletAddr);
-    setStatus("sign once — funding your game key…");
+    sessionStorage.setItem("pong_wallet", wallet);
+    toast("sign once to fund your game key");
     const fresh = ethers.Wallet.createRandom().connect(provider);
-    const s = await injected.getSigner(walletAddr);
+    const s = await injected.getSigner(wallet);
     await (await s.sendTransaction({ to: fresh.address, value: ethers.parseEther(FUND_ETH) })).wait(1);
-    adoptKey(fresh);
-    setStatus("game key live — taps are instant from here");
-  } catch (e) { setStatus("connect failed: " + (e.shortMessage || e.message || "").slice(0, 70)); }
+    adopt(fresh); $("veil").classList.add("hidden");
+    toast("game key live — no more popups", "ok");
+  } catch (e) { toast("connect failed: " + (e.shortMessage || e.message || "").slice(0, 60), "err"); }
+  finally { btn.disabled = false; }
 };
-$("btnSolo").onclick = () => {
+$("optBurner").onclick = () => {
   const w = ethers.Wallet.createRandom().connect(provider);
-  adoptKey(w);
-  setStatus("burner " + short(w.address) + " — send it faucet ETH to play");
+  adopt(w); $("veil").classList.add("hidden");
+  toast("burner ready — fund " + short(w.address) + " from the faucet", "gold");
 };
-$("btnTopup").onclick = async () => {
-  if (!injected || !walletAddr) return setStatus("reconnect wallet to top up");
-  const s = await injected.getSigner(walletAddr);
+$("btnTop").onclick = async () => {
+  if (!injected || !wallet) return toast("connect a wallet to top up", "err");
+  const s = await injected.getSigner(wallet);
   await (await s.sendTransaction({ to: key.address, value: ethers.parseEther(FUND_ETH) })).wait(1);
-  balances();
+  balances(); toast("topped up", "ok");
 };
 $("btnCash").onclick = async () => {
-  if (!key || !walletAddr) return setStatus("connect a wallet to cash out to");
-  const bal = await provider.getBalance(key.address);
-  const cost = 21000n * pump.fee;
-  if (bal <= cost) return setStatus("game key is empty");
-  await (await key.sendTransaction({ to: walletAddr, value: bal - cost })).wait(1);
-  setStatus("cashed out"); balances();
+  if (!key || !wallet) return toast("no wallet to cash out to", "err");
+  const bal = await provider.getBalance(key.address), cost = 21000n * pump.fee;
+  if (bal <= cost) return toast("game key is empty", "err");
+  await (await key.sendTransaction({ to: wallet, value: bal - cost })).wait(1);
+  balances(); toast("cashed out", "ok");
 };
 async function equip() {
   if (!key) return;
@@ -371,384 +503,378 @@ async function equip() {
     const p = pong.connect(key);
     if ((await pong.balanceOf(key.address)) < ethers.parseEther("50"))
       await p.mint(ethers.parseEther("1000")).catch(() => {});
-    if ((await pong.allowance(key.address, GAME_V2)) < ethers.parseEther("1000"))
-      await p.approve(GAME_V2, ethers.MaxUint256).catch(() => {});
+    if ((await pong.allowance(key.address, GAME_V3)) < ethers.parseEther("1000"))
+      await p.approve(GAME_V3, ethers.MaxUint256).catch(() => {});
     pump.resync();
   } catch (e) {}
 }
-$("btnMint").onclick = equip;
+$("btnMint").onclick = () => { equip(); toast("minting PONG…"); };
 
-/* =======================================================================
-   3. CHAIN SYNC — poll, then reconcile the optimistic mirror
-   ======================================================================= */
-let pongBal = 0n, ethBal = 0n;
+/* ============ sync (one call) ============ */
+let claimId = 0n;
 async function sync() {
   try {
-    const [ms, E, P, A, sb, sr, tt] = await Promise.all([
-      game.matchState(), game.reserveEth(), game.reservePong(), game.anchor(),
-      game.scoreBulls(), game.scoreBears(), game.totalTaps(),
-    ]);
-    CHAIN.match = { id: Number(ms[0]), endTs: Number(ms[2]), startTs: Number(ms[1]),
-                    gBull: Number(ms[3]), gBear: Number(ms[4]), pot: ms[5], nowTs: Number(ms[9]) };
-    CHAIN.E = E; CHAIN.P = P; CHAIN.anchor = A;
-    CHAIN.sBull = Number(sb); CHAIN.sBear = Number(sr); CHAIN.taps = Number(tt);
-    CHAIN.ready = true;
-    // reconcile: when nothing is in flight, chain truth wins outright
-    if (pump.queue === 0) { SIM.E = E; SIM.P = P; SIM.anchor = A; }
-    else if (SIM.E === 0n) { SIM.E = E; SIM.P = P; SIM.anchor = A; }
-    renderHud();
-    syncFail = 0; syncEvery = 4000;
+    const s = await game.snapshot();
+    S.skew = Number(s.nowTs) * 1000 - Date.now();
+    if (pump.q === 0) { S.E = s.rEth; S.P = s.rPong; S.anchor = s.anchorNow; S.anchorTs = s.nowTs; }
+    else if (!S.ready) { S.E = s.rEth; S.P = s.rPong; S.anchor = s.anchorNow; S.anchorTs = s.nowTs; }
+    S.id = s.id; S.endTs = Number(s.endTs); S.pot = s.pot; S.gB = Number(s.gBear); S.gR = Number(s.gBull);
+    S.sB = Number(s.scoreBear); S.sR = Number(s.scoreBull); S.taps = s.taps; S.volB = s.volBear; S.volR = s.volBull;
+    S.ready = true; syncEvery = 3500; fails = 0;
+    $("chipLive").className = "chip ok";
+    try {
+      localStorage.setItem("pong_state_v3", JSON.stringify({
+        E: S.E.toString(), P: S.P.toString(), anchor: S.anchor.toString(), id: S.id.toString(),
+        endTs: S.endTs, pot: S.pot.toString(), gB: S.gB, gR: S.gR, sB: S.sB, sR: S.sR }));
+    } catch (e) {}
+    paintRail();
+    if (key) checkClaim(s.id);
   } catch (e) {
-    syncFail++;
-    if (syncFail > 1) { syncEvery = Math.min(20000, syncEvery * 1.8); setStatus("chain is rate-limiting this IP — play continues, state catches up"); }
+    if (++fails > 1) {
+      syncEvery = Math.min(20000, syncEvery * 1.7);
+      $("chipLive").className = "chip warn";
+      $("chipLive").innerHTML = '<span class="dot"></span>chain throttled';
+      if (fails === 2) toast("RPC is throttling reads — play continues, scores catch up", "gold");
+    }
   }
 }
-let syncFail = 0, syncEvery = 4000, syncTimer = null;
-function scheduleSync() { clearTimeout(syncTimer); syncTimer = setTimeout(async () => { await sync(); scheduleSync(); }, syncEvery); }
+let fails = 0, syncEvery = 3500;
+(function loop() { sync().finally(() => setTimeout(loop, syncEvery)); })();
+
+async function checkClaim(id) {
+  try {
+    if (id <= 1n) return;
+    const c = await game.claimable(id - 1n, key.address);
+    if (c > 0n) { claimId = id - 1n; $("btnClaim").classList.remove("hidden");
+      $("btnClaim").textContent = `claim ${F(c, 6)} ETH`; }
+    else $("btnClaim").classList.add("hidden");
+  } catch (e) {}
+}
+$("btnClaim").onclick = async () => {
+  try {
+    pump.fire(iface.encodeFunctionData("claim", [claimId]));
+    toast("claim sent", "gold"); $("btnClaim").classList.add("hidden");
+  } catch (e) { toast("claim failed", "err"); }
+};
 async function balances() {
   if (!key) return;
   try {
     [ethBal, pongBal] = await Promise.all([provider.getBalance(key.address), pong.balanceOf(key.address)]);
-    $("keyBal").innerHTML = `<b>${(+ethers.formatEther(ethBal)).toFixed(4)}</b> ETH &middot; ` +
-                            `<b>${(+ethers.formatEther(pongBal)).toFixed(0)}</b> PONG`;
+    balLoaded = true;
+    $("keyBal").innerHTML = `<b>${F(ethBal)}</b> ETH · <b>${(+ethers.formatEther(pongBal)).toFixed(0)}</b> PONG`;
   } catch (e) {}
 }
+setInterval(balances, 25000);
 let blkLast = 0, blkT = 0;
-async function blockRate() {
-  try {
-    const n = await provider.getBlockNumber(), t = performance.now();
-    if (blkLast) $("blkrate").textContent = ((n - blkLast) / ((t - blkT) / 1000)).toFixed(1);
-    blkLast = n; blkT = t;
-  } catch (e) {}
+setInterval(async () => {
+  try { const n = await provider.getBlockNumber(), t = performance.now();
+    if (blkLast) $("blk").textContent = ((n - blkLast) / ((t - blkT) / 1000)).toFixed(1);
+    blkLast = n; blkT = t; } catch (e) {}
+}, 15000);
+
+/* ============ rail paint ============ */
+let shownB = -1, shownR = -1;
+function paintRail() {
+  $("pot").textContent = S.pot >= 500000000000000n ? F(S.pot, 5) + " ETH" : (Number(S.pot) / 1e9).toFixed(0) + " gwei";
+  $("potSub").textContent = `match #${S.id} · 1% of every tap · 20% to goal scorers`;
+  $("gB").textContent = S.gB; $("gR").textContent = S.gR;
+  if (S.sB !== shownB) { shownB = S.sB; $("sBear").textContent = S.sB; pop($("sBear")); }
+  if (S.sR !== shownR) { shownR = S.sR; $("sBull").textContent = S.sR; pop($("sBull")); }
+  const left = Math.max(0, S.endTs - (Date.now() + S.skew) / 1000);
+  $("ring").style.strokeDashoffset = (138.2 * (1 - left / 600)).toFixed(1);
+  if (key) {
+    const ahead = S.gR === S.gB ? 0 : (S.gR > S.gB ? 1 : 2);
+    if (!ahead) $("shareLine").innerHTML = `tied — <span class="win">the pot rolls over</span>`;
+    else {
+      const teamVol = ahead === 1 ? S.volR : S.volB;
+      const mine = myContribution[ahead] || 0n;
+      const share = teamVol > 0n ? (S.pot * 8000n / 10000n * mine) / teamVol : 0n;
+      $("shareLine").innerHTML = mine > 0n
+        ? `your share if it ends now: <span class="win">${(Number(share) / 1e9).toFixed(0)} gwei</span>`
+        : `<b style="color:${ahead === 1 ? "var(--green)" : "var(--red)"}">${ahead === 1 ? "Bulls" : "Bears"}</b> lead — join them`;
+    }
+    $("myVol").textContent = `${(Number(myContribution[1] + myContribution[2]) / 1e9).toFixed(0)} gwei`;
+  }
 }
-scheduleSync(); setInterval(balances, 30000); setInterval(blockRate, 20000);
-sync(); balances(); blockRate();
+const myContribution = { 1: 0n, 2: 0n };
+function pop(el) { el.style.transform = "scale(1.25)"; setTimeout(() => el.style.transform = "scale(1)", 200); }
+setInterval(() => { if (S.ready) paintRail(); }, 1000);
 
-/* =======================================================================
-   4. INPUT — instant local response, tx behind it
-   ======================================================================= */
-let combo = 0, comboAt = 0, streakSide = null;
-const MAX_INFLIGHT = 6;
+/* ============ input: hold to charge ============ */
+let combo = 0, comboAt = 0, comboSide = null, warnedSize = false;
+const charge = { active: null, t0: 0, raf: 0 };
+const CHARGE_MS = 700, MAX_MULT = 3;
 
-function tapSize(bull) {
-  // 0.7% of pool depth keeps rallies ~4 taps long at any liquidity
-  return bull ? (SIM.E * 70n) / 10000n : (SIM.P * 70n) / 10000n;
+function baseSize(bull) { return bull ? (S.E * 45n) / 10000n : (S.P * 45n) / 10000n; }
+function startCharge(bull, el) {
+  if (!key) { $("veil").classList.remove("hidden"); return; }
+  if (charge.active !== null) return;
+  charge.active = bull; charge.t0 = performance.now();
+  const bar = bull ? $("chBull") : $("chBear");
+  const step = () => {
+    const p = Math.min(1, (performance.now() - charge.t0) / CHARGE_MS);
+    bar.style.width = (p * 100) + "%";
+    chargeVisual = p;
+    if (charge.active !== null) charge.raf = requestAnimationFrame(step);
+  };
+  charge.raf = requestAnimationFrame(step);
 }
-function tap(bull, ev) {
-  if (!key || !CHAIN.ready) { setStatus("connect a wallet or start a solo burner"); return; }
-  if (pump.queue >= MAX_INFLIGHT) { shake(2); return; }
-  if (bull && ethBal < 10n ** 13n) { setStatus("game key needs testnet ETH — use the faucet"); return; }
-  if (!bull && pongBal < tapSize(false)) { setStatus("out of PONG — hit mint"); equip(); return; }
+function releaseCharge(ev) {
+  if (charge.active === null) return;
+  const bull = charge.active;
+  const held = Math.min(1, (performance.now() - charge.t0) / CHARGE_MS);
+  charge.active = null; cancelAnimationFrame(charge.raf); chargeVisual = 0;
+  $("chBull").style.width = "0%"; $("chBear").style.width = "0%";
+  fireTap(bull, 1 + held * (MAX_MULT - 1), ev);
+}
+function fireTap(bull, mult, ev) {
+  if (!key || !S.ready) return;
+  if (pump.q >= 8) { toast("slow down — 8 taps already in flight"); return; }
+  let size = BigInt(Math.floor(Number(baseSize(bull)) * mult));
+  if (size <= 0n) {                          // reserves unknown: use a safe default and keep playing
+    size = BigInt(Math.floor(Number(ethers.parseEther("0.000004")) * mult));
+    if (!warnedSize) { warnedSize = true; toast("using a default tap size until the chain answers", "gold"); }
+  }
+  if (balLoaded && bull && ethBal < size) { toast("game key needs testnet ETH — use the faucet", "err"); return; }
+  if (balLoaded && !bull && pongBal < size) { toast("out of PONG — minting more", "gold"); equip(); return; }
 
-  const size = tapSize(bull);
-  const before = simBall();
-  if (bull) predictBull(size); else predictBear(size);
-  const after = simBall();
-  const delta = after - before;
-
-  // fire the signed tx (no await, no receipt)
-  const data = bull
-    ? gameIface.encodeFunctionData("tapBull", [0])
-    : gameIface.encodeFunctionData("tapBear", [size, 0]);
-  pump.fire(GAME_V2, data, bull ? size : 0n);
+  const b0 = ballNow();
+  const goal = predict(bull, size);
+  const b1 = ballNow();
   if (bull) ethBal -= size; else pongBal -= size;
+  myContribution[bull ? 1 : 2] += size;
 
-  // ---- juice, all local, same frame ----
+  pump.fire(bull ? iface.encodeFunctionData("tapBull", [0]) : iface.encodeFunctionData("tapBear", [size, 0]),
+            bull ? size : 0n);
+
   const now = performance.now();
-  combo = (now - comboAt < 1400 && streakSide === bull) ? combo + 1 : 1;
-  comboAt = now; streakSide = bull;
-  paintBp(after);            // instant readout, independent of the render loop
-  ballHit(bull, delta);
-  floater(`${delta > 0 ? "+" : ""}${delta} bp`, bull);
+  combo = (now - comboAt < 1300 && comboSide === bull) ? combo + 1 : 1;
+  comboAt = now; comboSide = bull;
+  paintBp(b1);
+  hit(bull, b1 - b0, mult);
+  floater(`${b1 - b0 > 0 ? "+" : ""}${Math.round(b1 - b0)} bp${mult > 1.6 ? "  HEAVY" : ""}`, bull);
   if (combo >= 3) showCombo(combo, bull);
-  beep(bull, combo);
-  if (ev) ink(ev);
-  const g = applyGoalLocally();
-  if (g !== null) celebrate(g, true);
+  blip(bull, combo, mult);
+  if (ev) ink(ev, bull);
+  if (goal !== null) celebrate(goal);
 }
-$("bull").addEventListener("pointerdown", e => tap(true, e));
-$("bear").addEventListener("pointerdown", e => tap(false, e));
-const held = {};
+for (const [id, bull] of [["bull", true], ["bear", false]]) {
+  const el = $(id);
+  el.addEventListener("pointerdown", e => { e.preventDefault(); startCharge(bull, el); });
+  el.addEventListener("pointerup", e => releaseCharge(e));
+  el.addEventListener("pointerleave", () => { if (charge.active === bull) releaseCharge(null); });
+}
 addEventListener("keydown", e => {
   if (e.repeat) return;
-  if (e.key === "ArrowLeft")  { held.l = setInterval(() => tap(true), 220);  tap(true); }
-  if (e.key === "ArrowRight") { held.r = setInterval(() => tap(false), 220); tap(false); }
+  if (e.key === "ArrowRight") startCharge(true);
+  if (e.key === "ArrowLeft") startCharge(false);
 });
-addEventListener("keyup", e => {
-  if (e.key === "ArrowLeft")  clearInterval(held.l);
-  if (e.key === "ArrowRight") clearInterval(held.r);
-});
-function ink(ev) {
-  const b = ev.currentTarget, r = b.getBoundingClientRect(), s = document.createElement("span");
+addEventListener("keyup", e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") releaseCharge(null); });
+function ink(ev, bull) {
+  const b = ev.currentTarget; if (!b) return;
+  const r = b.getBoundingClientRect(), s = document.createElement("i");
   s.className = "ink";
-  s.style.cssText = `left:${ev.clientX - r.left}px;top:${ev.clientY - r.top}px;width:24px;height:24px;background:currentColor`;
-  b.appendChild(s); setTimeout(() => s.remove(), 500);
+  s.style.cssText = `left:${ev.clientX - r.left}px;top:${ev.clientY - r.top}px;width:22px;height:22px`;
+  b.appendChild(s); setTimeout(() => s.remove(), 560);
 }
 
-/* =======================================================================
-   5. RENDER — DPR-crisp canvas, spring ball, trail, particles, shake
-   ======================================================================= */
+/* ============ render ============ */
 const cv = $("court"), ctx = cv.getContext("2d", { alpha: false });
-let W = 0, H = 0, DPR = 1;
+let W = 0, H = 0, DPR = 1, chargeVisual = 0;
 function resize() {
   DPR = Math.min(devicePixelRatio || 1, 2);
-  const w = cv.parentElement.clientWidth;
-  const h = Math.round(Math.min(560, Math.max(320, w * 0.52)));
+  const w = cv.parentElement.clientWidth, h = Math.round(Math.min(520, Math.max(300, w * 0.5)));
   cv.width = w * DPR; cv.height = h * DPR; cv.style.height = h + "px";
   W = w; H = h; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 addEventListener("resize", resize); resize();
 
-const ball = { x: 0, y: 0, vx: 0, vy: 28, sx: 1, sy: 1 };
+const ball = { x: 0, y: 0, vx: 0, vy: 26, sx: 1, sy: 1 };
+let anchorX = 0, shakeAmt = 0, flash = 0, flashCol = "#00C805";
 const trail = [], parts = [];
-let shakeAmt = 0, flash = 0, flashCol = "#00C805";
-function shake(a) { shakeAmt = Math.min(26, shakeAmt + a); }
-function ballHit(bull, delta) {
-  ball.vx += (bull ? 1 : -1) * Math.min(340, 42 + Math.abs(delta) * 0.9);
-  ball.vy += (Math.random() - 0.5) * 70;
-  ball.sx = 1.35; ball.sy = 0.7;
-  shake(Math.min(7, 1.5 + Math.abs(delta) / 90));
-  for (let i = 0; i < 12; i++) burst(ball.x, ball.y, bull ? "#00C805" : "#FF5000", 2.4);
+const X = bp => (Math.max(-660, Math.min(660, bp)) / 660) * (W / 2 - 30);
+
+function hit(bull, delta, mult) {
+  ball.vx += (bull ? 1 : -1) * (60 + Math.abs(delta) * 1.1) * mult;
+  ball.vy += (Math.random() - .5) * 90;
+  ball.sx = 1.3 + mult * .1; ball.sy = .72;
+  shakeAmt = Math.min(26, shakeAmt + 2 + mult * 1.8);
+  for (let i = 0; i < 10 * mult; i++) burst(ball.x, ball.y, bull ? "#00C805" : "#FF5000", 2.6);
 }
 function burst(x, y, color, sp = 4) {
-  const a = Math.random() * Math.PI * 2, v = sp * (0.4 + Math.random());
-  parts.push({ x, y, vx: Math.cos(a) * v * 60, vy: Math.sin(a) * v * 60, life: 1, color, r: 1 + Math.random() * 2.4 });
+  const a = Math.random() * 6.283, v = sp * (.4 + Math.random());
+  parts.push({ x, y, vx: Math.cos(a) * v * 60, vy: Math.sin(a) * v * 60, life: 1, color, r: 1 + Math.random() * 2.2 });
 }
-function celebrate(bulls, local) {
-  flash = 1; flashCol = bulls ? "#00C805" : "#FF5000";
-  shake(20);
-  const gx = bulls ? W - 16 : 16;
-  for (let i = 0; i < 90; i++) burst(gx, H / 2 + (Math.random() - .5) * H * .5, bulls ? "#00C805" : "#FF5000", 7);
-  const ov = $("goalOverlay"), t = $("goalTxt");
-  t.textContent = bulls ? "GOAL · BULLS" : "GOAL · BEARS";
-  t.style.color = bulls ? "var(--green)" : "var(--red)";
-  ov.animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "scale(1)" },
-              { opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.04)" }],
-             { duration: 1250, easing: "cubic-bezier(.2,.8,.2,1)" });
+function celebrate(bulls) {
+  flash = 1; flashCol = bulls ? "#00C805" : "#FF5000"; shakeAmt = 24;
+  const gx = bulls ? W / 2 - 20 : -W / 2 + 20;
+  for (let i = 0; i < 80; i++) burst(gx, (Math.random() - .5) * H * .4, bulls ? "#00C805" : "#FF5000", 7);
+  toast(bulls ? "GOAL — Bulls score" : "GOAL — Bears score", bulls ? "ok" : "err");
   chord(bulls);
 }
 function floater(text, bull) {
   const el = document.createElement("div");
   el.className = "floater"; el.textContent = text;
   el.style.color = bull ? "var(--green)" : "var(--red)";
-  el.style.left = `calc(50% + ${ball.x}px)`; el.style.top = `calc(50% + ${ball.y - 26}px)`;
-  $("floaters").appendChild(el); setTimeout(() => el.remove(), 1050);
+  el.style.left = `calc(50% + ${ball.x}px)`; el.style.top = `calc(50% + ${ball.y - 24}px)`;
+  $("floaters").appendChild(el); setTimeout(() => el.remove(), 1000);
 }
 function showCombo(n, bull) {
-  const el = $("combo");
-  el.textContent = "×" + n;
-  el.style.color = bull ? "var(--green)" : "var(--red)";
+  const el = $("comboChip");
+  el.textContent = "×" + n; el.style.color = bull ? "var(--green)" : "var(--red)";
   el.animate([{ opacity: 0, transform: "translateX(-50%) scale(.6)" },
-              { opacity: .95, transform: "translateX(-50%) scale(1.15)" },
-              { opacity: 0, transform: "translateX(-50%) scale(1)" }], { duration: 620 });
+              { opacity: .95, transform: "translateX(-50%) scale(1.14)" },
+              { opacity: 0, transform: "translateX(-50%) scale(1)" }], { duration: 600 });
 }
-
-let prevBall = 0, last = performance.now();
+let prevBp = null;
 function paintBp(v) {
   const r = Math.round(v);
-  const bpEl = $("bp"), t = $("tension"), up = v > 0, heat = Math.min(1, Math.abs(v) / GOAL);
-  if (r !== prevBall) {
-    bpEl.innerHTML = `${r}<span style="font-size:.5em;opacity:.6"> BP</span>`;
-    bpEl.style.color = Math.abs(v) > 380 ? (up ? "var(--green)" : "var(--red)") : "var(--text)";
-    bpEl.style.transform = `scale(${1 + Math.min(.18, Math.abs(r - prevBall) / 800)})`;
-    setTimeout(() => bpEl.style.transform = "scale(1)", 110);
-    prevBall = r;
-  }
-  t.style.width = (heat * 100).toFixed(1) + "%";
-  t.style.background = up ? "var(--green)" : "var(--red)";
+  if (r === prevBp) return;
+  const el = $("bp"), up = v > 0;
+  el.innerHTML = `${r}<small> BP</small>`;
+  el.style.color = Math.abs(v) > 360 ? (up ? "var(--green)" : "var(--red)") : "var(--ink)";
+  el.style.transform = `scale(${1 + Math.min(.16, Math.abs(r - (prevBp ?? r)) / 800)})`;
+  setTimeout(() => el.style.transform = "scale(1)", 110);
+  prevBp = r;
 }
-function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  const target = (Math.max(-620, Math.min(620, simBall())) / 620) * (W / 2 - 34);
 
-  // critically damped spring toward chain/predicted truth
-  const k = 42, c = 2 * Math.sqrt(k) * 0.92;
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const bp = S.ready ? ballNow() : 0;
+  const target = X(bp);
+
+  const k = 46, c = 2 * Math.sqrt(46) * .95;
   ball.vx += (target - ball.x) * k * dt - ball.vx * c * dt;
   ball.x += ball.vx * dt;
   ball.y += ball.vy * dt;
-  const yLim = H * 0.13;      // the ball rides the price rail
-  if (ball.y > yLim) { ball.y = yLim; ball.vy *= -0.92; }
-  if (ball.y < -yLim) { ball.y = -yLim; ball.vy *= -0.92; }
-  ball.vy += (Math.sign(ball.vy) || 1) * 3 * dt - ball.y * 1.4 * dt;   // alive, but rail-bound
-  ball.vy = Math.max(-150, Math.min(150, ball.vy));
-  ball.sx += (1 - ball.sx) * Math.min(1, dt * 9);                 // squash recovery
+  const yl = H * .14;
+  if (ball.y > yl) { ball.y = yl; ball.vy *= -.9; }
+  if (ball.y < -yl) { ball.y = -yl; ball.vy *= -.9; }
+  ball.vy += (Math.sign(ball.vy) || 1) * 2.4 * dt - ball.y * 1.6 * dt;
+  ball.vy = Math.max(-130, Math.min(130, ball.vy));
+  ball.sx += (1 - ball.sx) * Math.min(1, dt * 9);
   ball.sy += (1 - ball.sy) * Math.min(1, dt * 9);
-  shakeAmt *= Math.pow(0.001, dt); flash *= Math.pow(0.02, dt);
+  shakeAmt *= Math.pow(.0015, dt); flash *= Math.pow(.02, dt);
+  anchorX += (0 - anchorX) * 0; // anchor is always screen-centre; the ball moves relative to it
 
   trail.push({ x: ball.x, y: ball.y, t: now });
-  while (trail.length && now - trail[0].t > 420) trail.shift();
+  while (trail.length && now - trail[0].t > 400) trail.shift();
 
-  // ---------- paint ----------
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const sx = (Math.random() - .5) * shakeAmt, sy = (Math.random() - .5) * shakeAmt;
-  ctx.translate(sx, sy);
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#070a08"); bg.addColorStop(1, "#020302");
-  ctx.fillStyle = bg; ctx.fillRect(-30, -30, W + 60, H + 60);
+  ctx.translate((Math.random() - .5) * shakeAmt, (Math.random() - .5) * shakeAmt);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#05100722"); g.addColorStop(1, "#01030100");
+  ctx.fillStyle = "#020402"; ctx.fillRect(-30, -30, W + 60, H + 60);
+  ctx.fillStyle = g; ctx.fillRect(-30, -30, W + 60, H + 60);
 
-  const cx = W / 2, cy = H / 2, bpNow = simBall();
-  const towardBull = bpNow > 0;
-  const heat = Math.min(1, Math.abs(bpNow) / GOAL);
+  const cx = W / 2, cy = H / 2, heat = Math.min(1, Math.abs(bp) / GOAL), up = bp > 0;
 
-  // goal walls glow harder as the ball approaches
-  const wallW = 17;
-  for (const side of [0, 1]) {
-    const isLeft = side === 0;                       // left = BEAR goal, right = BULL goal
-    const near = (isLeft ? bpNow < 0 : bpNow > 0) ? heat : 0;
-    const col = isLeft ? "255,80,0" : "0,200,5";
-    const g = ctx.createLinearGradient(isLeft ? 0 : W, 0, isLeft ? wallW * 4 : W - wallW * 4, 0);
-    g.addColorStop(0, `rgba(${col},${0.10 + near * 0.55})`);
-    g.addColorStop(1, `rgba(${col},0)`);
-    ctx.fillStyle = g; ctx.fillRect(isLeft ? 0 : W - wallW * 4, 0, wallW * 4, H);
-    ctx.fillStyle = `rgba(${col},${0.55 + near * 0.45})`;
-    ctx.fillRect(isLeft ? 0 : W - 3, 0, 3, H);
+  // goal walls
+  for (const left of [true, false]) {
+    const near = (left ? bp < 0 : bp > 0) ? heat : 0;
+    const col = left ? "255,80,0" : "0,200,5";
+    const gr = ctx.createLinearGradient(left ? 0 : W, 0, left ? 90 : W - 90, 0);
+    gr.addColorStop(0, `rgba(${col},${.09 + near * .5})`); gr.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = gr; ctx.fillRect(left ? 0 : W - 90, 0, 90, H);
+    ctx.fillStyle = `rgba(${col},${.5 + near * .5})`; ctx.fillRect(left ? 0 : W - 2.5, 0, 2.5, H);
   }
-  // faint grid floor
-  ctx.strokeStyle = "rgba(255,255,255,.022)"; ctx.lineWidth = 1;
-  for (let gy = cy - H * .34; gy <= cy + H * .34; gy += H * .085) {
-    ctx.beginPath(); ctx.moveTo(40, gy); ctx.lineTo(W - 40, gy); ctx.stroke();
-  }
-  // the price rail
-  const railGrad = ctx.createLinearGradient(0, 0, W, 0);
-  railGrad.addColorStop(0, "rgba(0,200,5,.30)");
-  railGrad.addColorStop(.5, "rgba(255,255,255,.16)");
-  railGrad.addColorStop(1, "rgba(255,80,0,.30)");
-  ctx.strokeStyle = railGrad; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(34, cy); ctx.lineTo(W - 34, cy); ctx.stroke();
-  // labelled ticks every 250bp
-  ctx.font = "700 9.5px -apple-system, system-ui, sans-serif"; ctx.textAlign = "center";
-  for (let bpTick = -500; bpTick <= 500; bpTick += 125) {
-    const x = cx + (bpTick / 620) * (W / 2 - 34);
-    const major = bpTick % 250 === 0, zero = bpTick === 0;
-    ctx.strokeStyle = zero ? "rgba(255,255,255,.34)" : major ? "rgba(255,255,255,.17)" : "rgba(255,255,255,.08)";
-    ctx.lineWidth = zero ? 1.4 : 1;
-    const tall = zero ? H * .30 : major ? 15 : 7;
+  // rail + ticks
+  const rail = ctx.createLinearGradient(0, 0, W, 0);
+  rail.addColorStop(0, "rgba(255,80,0,.3)"); rail.addColorStop(.5, "rgba(255,255,255,.14)"); rail.addColorStop(1, "rgba(0,200,5,.3)");
+  ctx.strokeStyle = rail; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(30, cy); ctx.lineTo(W - 30, cy); ctx.stroke();
+  ctx.font = "800 9px Inter, system-ui, sans-serif"; ctx.textAlign = "center";
+  for (let t = -500; t <= 500; t += 125) {
+    const x = cx + X(t), major = t % 250 === 0, zero = t === 0;
+    ctx.strokeStyle = zero ? "rgba(255,255,255,.3)" : major ? "rgba(255,255,255,.15)" : "rgba(255,255,255,.07)";
+    ctx.lineWidth = zero ? 1.3 : 1;
+    const tall = zero ? H * .26 : major ? 13 : 6;
     ctx.beginPath(); ctx.moveTo(x, cy - tall / 2); ctx.lineTo(x, cy + tall / 2); ctx.stroke();
     if (major) {
-      ctx.fillStyle = Math.abs(bpTick) === 500 ? (bpTick > 0 ? "rgba(0,200,5,.85)" : "rgba(255,80,0,.85)") : "rgba(255,255,255,.34)";
-      ctx.fillText(zero ? "ANCHOR" : (bpTick > 0 ? "+" : "") + bpTick, x, cy + H * .21);
+      ctx.fillStyle = Math.abs(t) === 500 ? (t > 0 ? "rgba(0,200,5,.8)" : "rgba(255,80,0,.8)") : "rgba(255,255,255,.3)";
+      ctx.fillText(zero ? "ANCHOR" : (t > 0 ? "+" : "") + t, x, cy + H * .2);
     }
   }
-  ctx.textAlign = "left";
+  // GRAVITY: a marker at the anchor that visibly chases the ball
+  const meltLeft = S.ready ? meltSeconds() : 0;
+  const pull = meltLeft > 0 ? 1 - meltLeft / Number(DECAY) : 1;
+  const gxp = cx + ball.x * pull;                       // where gravity has dragged the anchor to
+  ctx.setLineDash([3, 5]); ctx.strokeStyle = `rgba(245,192,68,${.15 + pull * .5})`; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(gxp, cy - H * .17); ctx.lineTo(gxp, cy + H * .17); ctx.stroke();
+  ctx.setLineDash([]);
+  if (Math.abs(bp) > 30) {
+    ctx.fillStyle = `rgba(245,192,68,${.25 + pull * .45})`;
+    ctx.font = "800 8.5px Inter, system-ui, sans-serif";
+    ctx.fillText("GRAVITY", gxp, cy - H * .19);
+    ctx.strokeStyle = `rgba(245,192,68,${.12 + pull * .3})`;
+    ctx.beginPath(); ctx.moveTo(gxp, cy); ctx.lineTo(cx + ball.x, cy); ctx.stroke();
+  }
   // trail
-  for (let i = 0; i < trail.length; i++) {
-    const p = trail[i], age = (now - p.t) / 420, a = (1 - age) * 0.5;
-    ctx.beginPath(); ctx.arc(cx + p.x, cy + p.y, 12 * (1 - age * .7), 0, 7);
-    ctx.fillStyle = (towardBull ? "rgba(0,200,5," : "rgba(255,80,0,") + a * 0.5 + ")";
-    ctx.fill();
+  for (const p of trail) {
+    const age = (now - p.t) / 400, a = (1 - age) * .42;
+    ctx.beginPath(); ctx.arc(cx + p.x, cy + p.y, 11 * (1 - age * .65), 0, 6.283);
+    ctx.fillStyle = (up ? "rgba(0,200,5," : "rgba(255,80,0,") + a + ")"; ctx.fill();
   }
   // particles
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i];
-    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 220 * dt; p.life -= dt * 1.5;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 210 * dt; p.life -= dt * 1.45;
     if (p.life <= 0) { parts.splice(i, 1); continue; }
-    ctx.globalAlpha = Math.max(0, p.life);
-    ctx.fillStyle = p.color;
-    ctx.beginPath(); ctx.arc(cx + p.x, cy + p.y, p.r, 0, 7); ctx.fill();
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(cx + p.x, cy + p.y, p.r, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
   }
-  // the ball
-  const bx = cx + ball.x, by = cy + ball.y;
-  const speed = Math.min(1, Math.abs(ball.vx) / 420);
-  const mix = Math.min(1, Math.abs(bpNow) / 420);
-  const tc = towardBull ? [0, 200, 5] : [255, 80, 0];
-  const col = tc.map((c, i) => Math.round(230 + (c - 230) * mix)).join(",");
-  const halo = ctx.createRadialGradient(bx, by, 0, bx, by, 54);
-  halo.addColorStop(0, `rgba(${col},.55)`); halo.addColorStop(.4, `rgba(${col},.16)`); halo.addColorStop(1, "transparent");
-  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(bx, by, 54, 0, 7); ctx.fill();
+  // ball
+  const bx = cx + ball.x, by = cy + ball.y, mix = Math.min(1, Math.abs(bp) / 420);
+  const tc = up ? [0, 200, 5] : [255, 80, 0];
+  const col = tc.map(c2 => Math.round(228 + (c2 - 228) * mix)).join(",");
+  const rad = 12 + chargeVisual * 7;
+  const halo = ctx.createRadialGradient(bx, by, 0, bx, by, 52 + chargeVisual * 22);
+  halo.addColorStop(0, `rgba(${col},.5)`); halo.addColorStop(.42, `rgba(${col},.14)`); halo.addColorStop(1, "transparent");
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(bx, by, 52 + chargeVisual * 22, 0, 6.283); ctx.fill();
   ctx.save(); ctx.translate(bx, by);
-  ctx.scale(ball.sx * (1 + speed * .35), ball.sy * (1 - speed * .18));
-  ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7);
-  ctx.fillStyle = `rgb(${col})`; ctx.shadowColor = `rgb(${col})`; ctx.shadowBlur = 28; ctx.fill();
-  ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 7); ctx.fillStyle = "#fff"; ctx.shadowBlur = 16; ctx.fill();
+  ctx.scale(ball.sx * (1 + Math.min(.35, Math.abs(ball.vx) / 1400)), ball.sy);
+  ctx.beginPath(); ctx.arc(0, 0, rad, 0, 6.283);
+  ctx.fillStyle = `rgb(${col})`; ctx.shadowColor = `rgb(${col})`; ctx.shadowBlur = 26; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, rad * .5, 0, 6.283); ctx.fillStyle = "#fff"; ctx.shadowBlur = 14; ctx.fill();
   ctx.restore();
-  // vignette
-  const vig = ctx.createRadialGradient(cx, cy, Math.min(W, H) * .22, cx, cy, Math.max(W, H) * .72);
-  vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, "rgba(0,0,0,.55)");
+  // vignette + flash
+  const vig = ctx.createRadialGradient(cx, cy, Math.min(W, H) * .2, cx, cy, Math.max(W, H) * .7);
+  vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, "rgba(0,0,0,.6)");
   ctx.fillStyle = vig; ctx.fillRect(-30, -30, W + 60, H + 60);
-  // goal flash
-  if (flash > 0.01) {
-    ctx.fillStyle = flashCol; ctx.globalAlpha = flash * 0.20;
-    ctx.fillRect(-30, -30, W + 60, H + 60); ctx.globalAlpha = 1;
-  }
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (flash > .01) { ctx.fillStyle = flashCol; ctx.globalAlpha = flash * .18;
+    ctx.fillRect(-30, -30, W + 60, H + 60); ctx.globalAlpha = 1; }
 
-  paintBp(bpNow);
+  paintBp(bp);
+  if (S.ready && Math.abs(bp) > 25) {
+    const rate = Math.abs(bp) / Number(DECAY);          // bp lost per second to gravity
+    $("melt").textContent = `−${rate.toFixed(0)} bp/s to gravity — keep pushing`;
+  } else $("melt").textContent = "";
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-/* =======================================================================
-   6. HUD text + prize panel
-   ======================================================================= */
-let shownBull = 0, shownBear = 0;
-function bump(el) { el.style.transform = "scale(1.22)"; setTimeout(() => el.style.transform = "scale(1)", 190); }
-function renderHud() {
-  const m = CHAIN.match; if (!m) return;
-  if (CHAIN.sBull !== shownBull) { shownBull = CHAIN.sBull; $("sBull").textContent = shownBull; bump($("sBull")); }
-  if (CHAIN.sBear !== shownBear) { shownBear = CHAIN.sBear; $("sBear").textContent = shownBear; bump($("sBear")); }
-  const potEth = +ethers.formatEther(m.pot);
-  $("pot").textContent = potEth >= 0.0005 ? potEth.toFixed(5) + " ETH"
-                       : (potEth * 1e9).toFixed(0) + " gwei";
-  $("potMeta").textContent = `match #${m.id} · goals ${m.gBull}–${m.gBear} · 1% of every tap`;
-  const span = Math.max(1, m.endTs - m.startTs), left = Math.max(0, m.endTs - Date.now() / 1000);
-  $("ring").style.strokeDashoffset = (119.4 * (1 - left / span)).toFixed(1);
-  const mm = Math.floor(left / 60), ss = Math.floor(left % 60);
-  $("vBull").textContent = `${mm}:${String(ss).padStart(2, "0")} left`;
-  $("vBear").textContent = `${CHAIN.taps} taps`;
-  $("queueMeta").textContent = `in flight ${pump.queue} · sent ${pump.sent} · confirmed ${CHAIN.taps}`;
-  $("lat").textContent = lat.length ? Math.round(lat.reduce((a, b) => a + b) / lat.length) + "ms" : "—";
-  if (key) projectShare(m);
+/* ============ sound ============ */
+let AC = null, snd = localStorage.getItem("pong_sound") !== "off";
+$("btnSnd").textContent = snd ? "sound on" : "sound off";
+$("btnSnd").onclick = () => { snd = !snd; localStorage.setItem("pong_sound", snd ? "on" : "off");
+  $("btnSnd").textContent = snd ? "sound on" : "sound off"; };
+const ac = () => (AC ??= new (window.AudioContext || window.webkitAudioContext)());
+function tone(f, d = .07, type = "square", g0 = .05) {
+  if (!snd) return;
+  const a = ac(), o = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter();
+  o.type = type; o.frequency.value = f; lp.type = "lowpass"; lp.frequency.value = 2800;
+  g.gain.setValueAtTime(g0, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d);
+  o.connect(lp); lp.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + d);
 }
-async function projectShare(m) {
-  try {
-    const ahead = m.gBull === m.gBear ? 0 : (m.gBull > m.gBear ? 1 : 2);
-    if (!ahead) { $("shareMeta").innerHTML = "tied — <span class='win'>pot rolls over</span> if it ends now"; return; }
-    const [mine, md] = await Promise.all([game.contribution(m.id, ahead, key.address), game.matches(m.id)]);
-    const teamVol = ahead === 1 ? md[5] : md[6];
-    const share = teamVol > 0n ? (m.pot * mine) / teamVol : 0n;
-    $("shareMeta").innerHTML = mine > 0n
-      ? `your share if it ends now: <span class="win">${(+ethers.formatEther(share) * 1e9).toFixed(0)} gwei</span>`
-      : `<b>${ahead === 1 ? "Bulls" : "Bears"}</b> lead — join them to earn the pot`;
-  } catch (e) {}
-}
-setInterval(() => { if (CHAIN.match) renderHud(); }, 1000);   // pure local re-render, no RPC
-
-/* =======================================================================
-   7. SOUND — tiny WebAudio synth, no assets
-   ======================================================================= */
-let AC = null, soundOn = localStorage.getItem("pong_sound") !== "off";
-$("btnSound").textContent = "sound: " + (soundOn ? "on" : "off");
-$("btnSound").onclick = () => {
-  soundOn = !soundOn; localStorage.setItem("pong_sound", soundOn ? "on" : "off");
-  $("btnSound").textContent = "sound: " + (soundOn ? "on" : "off");
-};
-function ac() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); return AC; }
-function blip(freq, dur = 0.07, type = "square", gain = 0.05) {
-  if (!soundOn) return;
-  const a = ac(), o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
-  o.type = type; o.frequency.value = freq;
-  f.type = "lowpass"; f.frequency.value = 2600;
-  g.gain.setValueAtTime(gain, a.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
-  o.connect(f); f.connect(g); g.connect(a.destination);
-  o.start(); o.stop(a.currentTime + dur);
-}
-function beep(bull, n) { blip((bull ? 340 : 240) * Math.pow(1.06, Math.min(12, n)), 0.06); }
+function blip(bull, n, mult) { tone((bull ? 330 : 240) * Math.pow(1.055, Math.min(12, n)) * (1 + (mult - 1) * .15), .06); }
 function chord(bulls) {
   const base = bulls ? 392 : 262;
-  [0, 4, 7, 12].forEach((s, i) => setTimeout(() => blip(base * Math.pow(2, s / 12), 0.22, "triangle", 0.06), i * 70));
+  [0, 4, 7, 12].forEach((s, i) => setTimeout(() => tone(base * Math.pow(2, s / 12), .22, "triangle", .06), i * 70));
 }
 
-/* goals discovered on-chain (other players) also celebrate */
-let lastGoals = null;
-setInterval(() => {
-  const m = CHAIN.match; if (!m) return;
-  if (lastGoals && (m.gBull > lastGoals.b || m.gBear > lastGoals.r)) celebrate(m.gBull > lastGoals.b, false);
-  lastGoals = { b: m.gBull, r: m.gBear };
-}, 2000);
-
-$("explorerLink").href = "https://explorer.testnet.chain.robinhood.com/address/" + GAME_V2;
+$("ex").href = "https://explorer.testnet.chain.robinhood.com/address/" + GAME_V3;
+if (!key) setTimeout(() => $("veil").classList.remove("hidden"), 900);
 </script>
 </body>
 </html>

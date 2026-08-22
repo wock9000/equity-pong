@@ -52,12 +52,34 @@
   </ul>
   <p>Because the ball is an AMM price, every push has real cost and real counterparty: you are always trading against everyone else playing, right now. That is the point of the demo — sub-second finality you can <i>feel</i>, because your swap and your rival's counter-swap land in consecutive 150&nbsp;ms blocks.</p>
 
+  <h2>Gravity — the thing that makes it a game</h2>
+  <p>A button you can spam is not a game. So the anchor <b>chases the price</b>: it eases toward the live
+     price over 30 seconds, which means any lead you build <i>melts continuously</i> at roughly
+     3.3% of the remaining gap per second. The dashed GRAVITY marker on the court is the anchor, visibly
+     closing on the ball.</p>
+  <ul>
+    <li><b>Scoring is a race.</b> You must out-push the decay to reach ±500bp. Four spaced taps score
+        nothing; four fast taps score.</li>
+    <li><b>It costs nothing.</b> Gravity is a pure function of <code>block.timestamp</code> — no keeper,
+        no transactions, no gas. It is computed identically on-chain and in your browser.</li>
+    <li><b>It makes the court alive.</b> Because the curve is continuous, the ball keeps moving between
+        transactions, so the game animates even when nobody is playing.</li>
+  </ul>
+
+  <h2>Charge</h2>
+  <p>Tap for a quick jab, or <b>hold up to 3&times;</b> for a heavy push. Bigger swaps move the ball
+     further but cost more fee and slippage, and they take longer to fire — so every input is a real
+     decision against the decay clock. Consecutive taps build a combo multiplier.</p>
+
   <h2>The prize</h2>
   <p>Matches run <span class="k">20 minutes</span>. The pot is funded by the players:</p>
   <ul>
     <li><b>1% of every tap's value</b> goes into the match pot (on top of the 0.3% LP fee that stays in the pool).</li>
     <li>When the clock runs out, the team with <b>more goals</b> wins. Anyone can call <code>finalize()</code>.</li>
-    <li>The pot splits <b>pro-rata to your ETH-volume contributed on the winning team</b> that match. Claim with <code>claim(matchId)</code> — pull-based, no trust.</li>
+    <li><b>20% goes to the goal scorers</b> — whoever's tap actually crossed the line, split by goals.
+        The killing blow is worth fighting for.</li>
+    <li>The other <b>80% splits pro-rata to your ETH volume on the winning team</b>. Claim with
+        <code>claim(matchId)</code> — pull-based, no trust.</li>
     <li>A tie rolls the entire pot into the next match. Pots compound until somebody wins.</li>
   </ul>
   <div class="warn">Your projected share is shown live in the side panel. Volume on the losing team earns nothing — flip sides when the game flips.</div>
@@ -67,7 +89,13 @@
   <ul>
     <li><b>Client-side prediction.</b> The page runs a bit-exact mirror of the contract's AMM math, so the moment you tap, the ball, the score band and the readout all move in the same frame — no network in the loop.</li>
     <li><b>Fire-and-forget signing.</b> Each tap is signed locally against a cached nonce with a fixed gas limit, then POSTed once. Nothing awaits a receipt. Measured tap→chain: <b>~53–90&nbsp;ms</b>.</li>
-    <li><b>Reconciliation.</b> Every few seconds the page reads real chain state and snaps the simulation back to truth when nothing is in flight — the same prediction/rollback pattern multiplayer games use.</li>
+    <li><b>Reconciliation.</b> Every few seconds the page reads the whole game in <b>one</b>
+        <code>snapshot()</code> call and snaps the simulation back to truth when nothing is in flight —
+        the prediction/rollback pattern multiplayer games use.</li>
+    <li><b>Offline-first.</b> The last good state is cached, so the court is playable the instant the page
+        opens and keeps running if the public RPC throttles.</li>
+    <li><b>Cheap on-chain.</b> Packed storage means a warm rally tap costs <b>~19,700 gas</b> — about a
+        sixth of the naive version — so a rally is affordable at any block rate.</li>
   </ul>
   <div class="warn">This means the game stays fluid even when the public testnet RPC throttles: your inputs never block on it. Point the page at your own endpoint with <code>?rpc=https://…</code> if you want faster reconciliation.</div>
 
@@ -93,7 +121,8 @@
   <div class="card">
   <table>
     <tr><th>contract</th><th>address</th></tr>
-    <tr><td>EquityPongV2 (game)</td><td><a href="https://explorer.testnet.chain.robinhood.com/address/0xc32781011ef2e3cc41a6e16433ddbf4413d7f27f">0xc32781011ef2e3cc41a6e16433ddbf4413d7f27f</a></td></tr>
+    <tr><td>EquityPongV3 (game)</td><td><a href="https://explorer.testnet.chain.robinhood.com/address/0x681ef4ee045eecc00c21a347935cc1fb854eb31b">0x681ef4ee045eecc00c21a347935cc1fb854eb31b</a></td></tr>
+    <tr><td>EquityPongV2 (retired)</td><td><a href="https://explorer.testnet.chain.robinhood.com/address/0xc32781011ef2e3cc41a6e16433ddbf4413d7f27f">0xc32781011ef2e3cc41a6e16433ddbf4413d7f27f</a></td></tr>
     <tr><td>PongToken (PONG)</td><td><a href="https://explorer.testnet.chain.robinhood.com/address/0xfca9450982319556b08378e1c949efbcb4052f01">0xfca9450982319556b08378e1c949efbcb4052f01</a></td></tr>
     <tr><td>EarningsRaid</td><td><a href="https://explorer.testnet.chain.robinhood.com/address/0x28083d07c0ea3f89bbfbd0a6a1121d3b6d937b7f">0x28083d07c0ea3f89bbfbd0a6a1121d3b6d937b7f</a></td></tr>
     <tr><td>MockPriceOracle</td><td><a href="https://explorer.testnet.chain.robinhood.com/address/0x195b76ad1b7b81f2f2271b3fc38cb3cdcda0512d">0x195b76ad1b7b81f2f2271b3fc38cb3cdcda0512d</a></td></tr>
