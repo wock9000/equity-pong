@@ -187,6 +187,21 @@
   .toast.gold { border-color: rgba(245,192,68,.45); color: var(--gold); }
   @keyframes slide { from { transform: translateX(22px); opacity: 0 } }
 
+  .practicechip { background: rgba(245,192,68,.12) !important; color: var(--gold) !important;
+                  border: 1px solid rgba(245,192,68,.35) !important; font: 600 11px Inter, sans-serif; }
+  .ghostchip { color: #cfe6cf; border-color: rgba(255,255,255,.18); }
+  body.practice .stage { box-shadow: inset 0 0 0 1px rgba(245,192,68,.18); }
+  .afterbar { display: flex; justify-content: center; margin-top: 12px; min-height: 0; }
+  .btn.gold { border-color: rgba(245,192,68,.5); color: var(--gold); background: rgba(245,192,68,.08); }
+  .recs { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+  .rec { text-align: center; padding: 10px 4px; border: 1px solid var(--line2); border-radius: 12px;
+         background: rgba(255,255,255,.02); }
+  .rv { font-family: Bungee, Inter, sans-serif; font-size: 19px; color: var(--gold); }
+  .rk { font-size: 9.5px; letter-spacing: 1px; color: var(--dim); text-transform: uppercase; margin-top: 3px; }
+  .tape { display: flex; flex-direction: column; gap: 4px; font: 500 11.5px ui-monospace, Menlo, monospace; }
+  .tapeRow { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; border-radius: 8px;
+             background: rgba(255,255,255,.02); }
+  .tapeRow .who { color: var(--dim); }
   .addr { font: 500 11px ui-monospace, Menlo, monospace; color: var(--dim); word-break: break-all; }
   .hidden { display: none !important; }
   @media (max-width: 600px) {
@@ -209,6 +224,10 @@
       <span class="chip ok" id="chipLive"><span class="dot"></span><b id="blk">—</b> blk/s</span>
       <span class="chip" id="chipLat">tap→chain <b id="lat">—</b></span>
       <span class="chip warn" id="chipGrav">gravity <b>30s</b></span>
+      <span class="chip ghostchip hidden" id="ghostChip"><span class="dot"></span>ghost of last match</span>
+      <button class="chip practicechip hidden" id="modeChip" style="cursor:pointer;border:0">
+        <b>PRACTICE</b> — free, off-chain · <span id="btnGoLive" style="color:var(--green)">go live ›</span>
+      </button>
       <a class="chip" href="docs.html">docs</a>
       <a class="chip" href="raid.html">raid</a>
     </div>
@@ -234,6 +253,9 @@
       <div class="controls">
         <button class="tap" id="bear"><div class="big">◀ BEAR</div><div class="sm">SELL · HOLD TO CHARGE</div><i class="charge" id="chBear"></i></button>
         <button class="tap" id="bull"><div class="big">BULL ▶</div><div class="sm">BUY · HOLD TO CHARGE</div><i class="charge" id="chBull"></i></button>
+      </div>
+      <div class="afterbar">
+        <button class="btn gold hidden" id="btnShare">save goal card</button>
       </div>
       <div class="hint">tap for a jab · hold up to <b>3×</b> for a heavy push · <kbd>←</kbd> <kbd>→</kbd> work too — but your lead melts every second</div>
     </section>
@@ -271,6 +293,17 @@
             <button class="btn ghost" id="btnSnd">sound on</button>
           </div>
         </div>
+      </div>
+
+      <div class="card pad">
+        <h3 class="k">Your records</h3>
+        <div class="recs">
+          <div class="rec"><div class="rv" id="recBp">0</div><div class="rk">peak bp</div></div>
+          <div class="rec"><div class="rv" id="recCombo">x0</div><div class="rk">best combo</div></div>
+          <div class="rec"><div class="rv" id="recGoals">0</div><div class="rk">goals</div></div>
+        </div>
+        <h3 class="k" style="margin-top:16px">Live tape</h3>
+        <div id="tape" class="tape"><div class="tapeRow" style="color:var(--dim)">waiting for players…</div></div>
       </div>
 
       <div class="card pad">
@@ -440,11 +473,15 @@ const pump = new Pump(), lat = [];
 
 /* ============ session key ============ */
 let injected = null, wallet = null, key = null, ethBal = 0n, pongBal = 0n, balLoaded = false;
+let live = false;                     // false = local practice, true = every tap hits the chain
+let practiceGoals = { bull: 0, bear: 0 };
 const saved = sessionStorage.getItem("pong_gamekey") || localStorage.getItem("pong_burner");
 if (saved) adopt(new ethers.Wallet(saved, provider));
 
 function adopt(w) {
-  key = w;
+  key = w; live = true;
+  document.body.classList.remove("practice");
+  $("modeChip").classList.add("hidden");
   sessionStorage.setItem("pong_gamekey", w.privateKey);
   wallet = wallet || sessionStorage.getItem("pong_wallet");
   $("notPlaying").classList.add("hidden");
@@ -521,6 +558,7 @@ async function sync() {
     S.id = s.id; S.endTs = Number(s.endTs); S.pot = s.pot; S.gB = Number(s.gBear); S.gR = Number(s.gBull);
     S.sB = Number(s.scoreBear); S.sR = Number(s.scoreBull); S.taps = s.taps; S.volB = s.volBear; S.volR = s.volBull;
     S.ready = true; syncEvery = 3500; fails = 0;
+    presenceCheck();
     $("chipLive").className = "chip ok";
     try {
       localStorage.setItem("pong_state_v3", JSON.stringify({
@@ -578,12 +616,15 @@ function paintRail() {
   $("pot").textContent = S.pot >= 500000000000000n ? F(S.pot, 5) + " ETH" : (Number(S.pot) / 1e9).toFixed(0) + " gwei";
   $("potSub").textContent = `match #${S.id} · 1% of every tap · 20% to goal scorers`;
   $("gB").textContent = S.gB; $("gR").textContent = S.gR;
-  if (S.sB !== shownB) { shownB = S.sB; $("sBear").textContent = S.sB; pop($("sBear")); }
-  if (S.sR !== shownR) { shownR = S.sR; $("sBull").textContent = S.sR; pop($("sBull")); }
+  if (live) {
+    if (S.sB !== shownB) { shownB = S.sB; $("sBear").textContent = S.sB; pop($("sBear")); }
+    if (S.sR !== shownR) { shownR = S.sR; $("sBull").textContent = S.sR; pop($("sBull")); }
+  }
   const left = Math.max(0, S.endTs - (Date.now() + S.skew) / 1000);
   $("ring").style.strokeDashoffset = (138.2 * (1 - left / 600)).toFixed(1);
   if (key) {
     const ahead = S.gR === S.gB ? 0 : (S.gR > S.gB ? 1 : 2);
+    if (!live) { $("shareLine").innerHTML = `<span class="win">go live</span> to play for this pot`; return; }
     if (!ahead) $("shareLine").innerHTML = `tied — <span class="win">the pot rolls over</span>`;
     else {
       const teamVol = ahead === 1 ? S.volR : S.volB;
@@ -607,7 +648,6 @@ const CHARGE_MS = 700, MAX_MULT = 3;
 
 function baseSize(bull) { return bull ? (S.E * 45n) / 10000n : (S.P * 45n) / 10000n; }
 function startCharge(bull, el) {
-  if (!key) { $("veil").classList.remove("hidden"); return; }
   if (charge.active !== null) return;
   charge.active = bull; charge.t0 = performance.now();
   const bar = bull ? $("chBull") : $("chBear");
@@ -628,24 +668,27 @@ function releaseCharge(ev) {
   fireTap(bull, 1 + held * (MAX_MULT - 1), ev);
 }
 function fireTap(bull, mult, ev) {
-  if (!key || !S.ready) return;
-  if (pump.q >= 8) { toast("slow down — 8 taps already in flight"); return; }
+  if (!S.ready) return;
+  if (live && !key) { goLive(); return; }
+  if (live && pump.q >= 8) { toast("slow down — 8 taps already in flight"); return; }
   let size = BigInt(Math.floor(Number(baseSize(bull)) * mult));
   if (size <= 0n) {                          // reserves unknown: use a safe default and keep playing
     size = BigInt(Math.floor(Number(ethers.parseEther("0.000004")) * mult));
     if (!warnedSize) { warnedSize = true; toast("using a default tap size until the chain answers", "gold"); }
   }
-  if (balLoaded && bull && ethBal < size) { toast("game key needs testnet ETH — use the faucet", "err"); return; }
-  if (balLoaded && !bull && pongBal < size) { toast("out of PONG — minting more", "gold"); equip(); return; }
+  if (live && balLoaded && bull && ethBal < size) { toast("game key needs testnet ETH — use the faucet", "err"); return; }
+  if (live && balLoaded && !bull && pongBal < size) { toast("out of PONG — minting more", "gold"); equip(); return; }
 
   const b0 = ballNow();
   const goal = predict(bull, size);
   const b1 = ballNow();
-  if (bull) ethBal -= size; else pongBal -= size;
-  myContribution[bull ? 1 : 2] += size;
+  if (live) { if (bull) ethBal -= size; else pongBal -= size; myContribution[bull ? 1 : 2] += size; }
+  bestBp = Math.max(bestBp, Math.abs(b1)); bestCombo = Math.max(bestCombo, combo + 1);
 
-  pump.fire(bull ? iface.encodeFunctionData("tapBull", [0]) : iface.encodeFunctionData("tapBear", [size, 0]),
-            bull ? size : 0n);
+  if (live) {
+    pump.fire(bull ? iface.encodeFunctionData("tapBull", [0]) : iface.encodeFunctionData("tapBear", [size, 0]),
+              bull ? size : 0n);
+  }
 
   const now = performance.now();
   combo = (now - comboAt < 1300 && comboSide === bull) ? combo + 1 : 1;
@@ -656,7 +699,14 @@ function fireTap(bull, mult, ev) {
   if (combo >= 3) showCombo(combo, bull);
   blip(bull, combo, mult);
   if (ev) ink(ev, bull);
-  if (goal !== null) celebrate(goal);
+  if (goal !== null) {
+    if (!live) { goal ? practiceGoals.bull++ : practiceGoals.bear++;
+                 $("sBull").textContent = practiceGoals.bull; $("sBear").textContent = practiceGoals.bear; }
+    goalsScored++; saveRecords();
+    lastGoal = { bulls: goal, at: Date.now(), combo, trace: trace.slice(-90) };
+    $("btnShare").classList.remove("hidden");
+    celebrate(goal);
+  }
 }
 for (const [id, bull] of [["bull", true], ["bear", false]]) {
   const el = $(id);
@@ -677,6 +727,129 @@ function ink(ev, bull) {
   s.style.cssText = `left:${ev.clientX - r.left}px;top:${ev.clientY - r.top}px;width:22px;height:22px`;
   b.appendChild(s); setTimeout(() => s.remove(), 560);
 }
+
+/* ============ records, ghosts, presence, sharing ============ */
+let bestBp = 0, bestCombo = 0, goalsScored = 0, lastGoal = null;
+const trace = [];                                  // recent ball path for the share card
+try {
+  const r = JSON.parse(localStorage.getItem("pong_records") || "{}");
+  bestBp = r.bestBp || 0; bestCombo = r.bestCombo || 0; goalsScored = r.goals || 0;
+} catch (e) {}
+function saveRecords() {
+  try { localStorage.setItem("pong_records", JSON.stringify(
+    { bestBp: Math.round(bestBp), bestCombo, goals: goalsScored })); } catch (e) {}
+  $("recBp").textContent = Math.round(bestBp);
+  $("recCombo").textContent = "x" + bestCombo;
+  $("recGoals").textContent = goalsScored;
+}
+
+/* --- GHOST: replay the last real match so solo play has a rival with real rhythm --- */
+const ghost = { taps: [], t0: 0, x: 0, vx: 0, E: 0n, P: 0n, anchor: 0n, anchorTs: 0n, on: false };
+async function loadGhost() {
+  try {
+    const n = await provider.getBlockNumber();
+    const logs = await provider.getLogs({ address: GAME_V3, fromBlock: Math.max(0, n - 120000), toBlock: n,
+      topics: [ethers.id("Tap(address,bool,uint256,uint256,int256,uint64)")] });
+    if (logs.length < 2) { synthGhost(); return; }
+    const blocks = new Map();
+    const decoded = logs.slice(-40).map(l => {
+      const d = iface.decodeEventLog("Tap", l.data, l.topics);
+      return { bull: d[1], bp: Number(d[4]), blk: Number(l.blockNumber),
+               who: "0x" + l.topics[1].slice(26) };
+    });
+    // block numbers -> a play timeline (0.15s blocks)
+    const b0 = decoded[0].blk;
+    ghost.taps = decoded.map(d => ({ ...d, t: (d.blk - b0) * 0.15 }));
+    ghost.on = true; ghost.t0 = performance.now();
+    $("ghostChip").classList.remove("hidden");
+    tape(decoded.slice(-6).reverse());
+  } catch (e) { synthGhost(); }
+}
+/** When the chain has no rally to replay, the court still needs a rival. */
+function synthGhost() {
+  const taps = [];
+  let t = 0;
+  for (let i = 0; i < 22; i++) {
+    const bull = Math.random() < .5;
+    const push = 120 + Math.random() * 190;
+    const prev = taps.length ? taps[taps.length - 1].bp : 0;
+    const decayed = prev * Math.max(0, 1 - (0.35 + Math.random() * .5) / 1);
+    taps.push({ bull, bp: Math.max(-480, Math.min(480, decayed + (bull ? push : -push))), t });
+    t += 0.45 + Math.random() * 1.1;
+  }
+  ghost.taps = taps; ghost.on = true; ghost.t0 = performance.now(); ghost.synthetic = true;
+  $("ghostChip").classList.remove("hidden");
+  $("ghostChip").innerHTML = '<span class="dot"></span>pacer';
+}
+
+function ghostBp(now) {
+  if (!ghost.on || !ghost.taps.length) return null;
+  const span = Math.max(4, ghost.taps[ghost.taps.length - 1].t + 3);
+  const t = ((now - ghost.t0) / 1000) % span;
+  let last = null;
+  for (const g of ghost.taps) { if (g.t <= t) last = g; else break; }
+  if (!last) return 0;
+  const age = t - last.t;
+  return last.bp * Math.max(0, 1 - age / Number(DECAY));   // ghosts decay too
+}
+
+/* --- PRESENCE: other players' taps as a live tape + neutral ripples --- */
+const ripples = [];
+function tape(rows) {
+  const el = $("tape");
+  if (!rows.length) return;
+  el.innerHTML = rows.map(r =>
+    `<div class="tapeRow"><span class="who">${r.who.slice(0,6)}…</span>` +
+    `<span style="color:${r.bull ? "var(--green)" : "var(--red)"}">${r.bull ? "BUY" : "SELL"}</span>` +
+    `<span>${r.bp > 0 ? "+" : ""}${r.bp}bp</span></div>`).join("");
+}
+let seenTaps = 0n;
+function presenceCheck() {
+  if (S.taps > seenTaps) {
+    if (seenTaps > 0n && key) {
+      const n = Number(S.taps - seenTaps);
+      for (let i = 0; i < Math.min(4, n); i++) ripples.push({ t: 0 });   // someone else played
+    }
+    seenTaps = S.taps;
+  }
+}
+
+/* --- SHARE: a PNG of the moment --- */
+$("btnShare").onclick = () => {
+  if (!lastGoal) return;
+  const c = document.createElement("canvas");
+  c.width = 1200; c.height = 630;
+  const x = c.getContext("2d");
+  x.fillStyle = "#000300"; x.fillRect(0, 0, 1200, 630);
+  const glow = x.createRadialGradient(600, 250, 0, 600, 250, 640);
+  glow.addColorStop(0, lastGoal.bulls ? "rgba(0,200,5,.22)" : "rgba(255,80,0,.22)");
+  glow.addColorStop(1, "transparent");
+  x.fillStyle = glow; x.fillRect(0, 0, 1200, 630);
+  x.strokeStyle = "rgba(255,255,255,.06)";
+  for (let i = 0; i < 1200; i += 48) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 630); x.stroke(); }
+  for (let i = 0; i < 630; i += 48) { x.beginPath(); x.moveTo(0, i); x.lineTo(1200, i); x.stroke(); }
+  // bp trace
+  const tr = lastGoal.trace;
+  if (tr.length > 2) {
+    x.beginPath();
+    tr.forEach((v, i) => { const px = 120 + (i / (tr.length - 1)) * 960, py = 400 - (v / 500) * 150;
+      i ? x.lineTo(px, py) : x.moveTo(px, py); });
+    x.strokeStyle = lastGoal.bulls ? "#00C805" : "#FF5000"; x.lineWidth = 5;
+    x.shadowColor = x.strokeStyle; x.shadowBlur = 26; x.stroke(); x.shadowBlur = 0;
+  }
+  x.fillStyle = "#fff"; x.font = "900 74px Inter, system-ui, sans-serif"; x.textAlign = "center";
+  x.fillText(lastGoal.bulls ? "GOAL — BULLS" : "GOAL — BEARS", 600, 160);
+  x.fillStyle = lastGoal.bulls ? "#00C805" : "#FF5000"; x.font = "800 30px Inter, system-ui, sans-serif";
+  x.fillText(`x${lastGoal.combo} combo  ·  ${Math.round(bestBp)} bp peak  ·  ${goalsScored} career goals`, 600, 210);
+  x.fillStyle = "#7E8C7E"; x.font = "600 24px Inter, system-ui, sans-serif";
+  x.fillText("EQUITY PONG  ·  the ball is the price  ·  wock9000.github.io/equity-pong", 600, 560);
+  c.toBlob(b => {
+    const url = URL.createObjectURL(b), a = document.createElement("a");
+    a.href = url; a.download = "equity-pong-goal.png"; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast("goal card saved — post it", "gold");
+  });
+};
 
 /* ============ render ============ */
 const cv = $("court"), ctx = cv.getContext("2d", { alpha: false });
@@ -810,6 +983,29 @@ function frame(now) {
     ctx.strokeStyle = `rgba(245,192,68,${.12 + pull * .3})`;
     ctx.beginPath(); ctx.moveTo(gxp, cy); ctx.lineTo(cx + ball.x, cy); ctx.stroke();
   }
+  // GHOST: the last real match, replayed
+  const gbp = ghostBp(now);
+  if (gbp !== null) {
+    ghost.vx += ((cx + X(gbp)) - ghost.x) * 40 * dt - ghost.vx * 12 * dt;
+    ghost.x += ghost.vx * dt;
+    if (!ghost.x) ghost.x = cx;
+    ctx.globalAlpha = .5;
+    ctx.beginPath(); ctx.arc(ghost.x, cy, 9, 0, 6.283);
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.setLineDash([2, 4]);
+    ctx.beginPath(); ctx.moveTo(ghost.x, cy - 16); ctx.lineTo(ghost.x, cy + 16);
+    ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(255,255,255,.42)"; ctx.font = "700 8px Inter, system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.fillText("GHOST", ghost.x, cy + 28);
+    ctx.globalAlpha = 1;
+  }
+  // presence ripples: somebody else just tapped
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const r = ripples[i]; r.t += dt * 1.6;
+    if (r.t >= 1) { ripples.splice(i, 1); continue; }
+    ctx.beginPath(); ctx.arc(cx, cy, 20 + r.t * 130, 0, 6.283);
+    ctx.strokeStyle = `rgba(255,255,255,${(1 - r.t) * .16})`; ctx.lineWidth = 1.5; ctx.stroke();
+  }
   // trail
   for (const p of trail) {
     const age = (now - p.t) / 400, a = (1 - age) * .42;
@@ -846,6 +1042,8 @@ function frame(now) {
     ctx.fillRect(-30, -30, W + 60, H + 60); ctx.globalAlpha = 1; }
 
   paintBp(bp);
+  heartbeat(heat);
+  trace.push(bp); if (trace.length > 300) trace.shift();
   if (S.ready && Math.abs(bp) > 25) {
     const rate = Math.abs(bp) / Number(DECAY);          // bp lost per second to gravity
     $("melt").textContent = `−${rate.toFixed(0)} bp/s to gravity — keep pushing`;
@@ -867,14 +1065,36 @@ function tone(f, d = .07, type = "square", g0 = .05) {
   g.gain.setValueAtTime(g0, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d);
   o.connect(lp); lp.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + d);
 }
-function blip(bull, n, mult) { tone((bull ? 330 : 240) * Math.pow(1.055, Math.min(12, n)) * (1 + (mult - 1) * .15), .06); }
+function blip(bull, n, mult) {
+  tone((bull ? 330 : 240) * Math.pow(1.055, Math.min(12, n)) * (1 + (mult - 1) * .15), .06);
+  if (navigator.vibrate) navigator.vibrate(Math.round(8 + mult * 6));
+}
+let beatAt = 0;
+function heartbeat(heat) {                       // tension: pulse faster near the goal line
+  if (!snd || heat < .45) return;
+  const gap = 620 - heat * 400;
+  if (performance.now() - beatAt < gap) return;
+  beatAt = performance.now();
+  tone(58 + heat * 26, .12, "sine", .05 + heat * .06);
+}
 function chord(bulls) {
   const base = bulls ? 392 : 262;
   [0, 4, 7, 12].forEach((s, i) => setTimeout(() => tone(base * Math.pow(2, s / 12), .22, "triangle", .06), i * 70));
 }
 
 $("ex").href = "https://explorer.testnet.chain.robinhood.com/address/" + GAME_V3;
-if (!key) setTimeout(() => $("veil").classList.remove("hidden"), 900);
+/* ============ practice first: the court is alive before anything is asked ============ */
+if (!key) startPractice();
+loadGhost();                       // the last real match always haunts the court
+function startPractice() {
+  live = false;
+  if (S.E === 0n) { S.E = 12n * 10n ** 14n; S.P = 12n * 10n ** 17n;   // 0.0012 ETH : 1.2 PONG
+                    S.anchor = priceOf(S.E, S.P); S.anchorTs = chainNow(); S.ready = true; }
+  document.body.classList.add("practice");
+  $("modeChip").classList.remove("hidden");
+}
+function goLive() { $("veil").classList.remove("hidden"); }
+$("btnGoLive").onclick = goLive;
 </script>
 </body>
 </html>
