@@ -3,93 +3,191 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EQUITY PONG — the ball is the price</title>
+<title>Equity Pong — the ball is the price</title>
 <style>
-  :root { --bull:#22c55e; --bear:#ef4444; --bg:#0a0f0a; --panel:#101a10; --line:#1e3a1e; }
+  :root {
+    --bg: #000000;
+    --panel: #0b0e0d;
+    --panel2: #10140f;
+    --line: #1c2420;
+    --green: #00C805;
+    --green-dim: #00c80533;
+    --red: #FF5000;
+    --red-dim: #ff500033;
+    --text: #ffffff;
+    --muted: #6F767E;
+    --gold: #F5C044;
+  }
   * { box-sizing: border-box; margin: 0; }
-  body { background: var(--bg); color: #d9f2d9; font: 14px/1.4 ui-monospace, Menlo, monospace;
-         display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 18px; }
-  h1 { font-size: 22px; letter-spacing: 4px; }
-  h1 .b { color: var(--bull); } h1 .r { color: var(--bear); }
-  .sub { color: #6b8f6b; margin: 4px 0 14px; text-align: center; }
-  #court { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
-  #hud { display: flex; gap: 26px; margin: 10px 0; align-items: baseline; flex-wrap: wrap; justify-content: center;}
-  #hud .score { font-size: 34px; font-weight: 700; }
-  .bull { color: var(--bull); } .bear { color: var(--bear); }
-  #taps { color:#9fd69f; } #bps { color:#9fd69f; }
-  #controls { display: flex; gap: 18px; margin-top: 14px; }
-  button { font: 700 18px/1 ui-monospace, monospace; padding: 16px 34px; border-radius: 8px;
-           border: 1px solid; cursor: pointer; background: transparent; }
-  #btnBull { color: var(--bull); border-color: var(--bull); }
-  #btnBear { color: var(--bear); border-color: var(--bear); }
-  #btnBull:hover { background: #22c55e22; } #btnBear:hover { background: #ef444422; }
-  button:disabled { opacity: .35; cursor: wait; }
-  #walletbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; justify-content: center; }
-  #walletbar button, #row2 button, #row2 a.btn { font-size: 12px; padding: 8px 14px; border:1px solid var(--line);
-        border-radius:6px; color:#9fd69f; background:transparent; cursor:pointer; text-decoration:none; font-weight:400; }
-  #btnConnect { border-color:#3a6a3a !important; color:#d9f2d9 !important; font-weight:700 !important; }
-  #btnConnect.connected { border-color: var(--bull) !important; color: var(--bull) !important; }
-  #signerToggle { display:none; gap:0; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
-  #signerToggle.show { display:flex; }
-  #signerToggle button { border:none !important; border-radius:0 !important; }
-  #signerToggle button.active { background:#1e3a1e; color:#d9f2d9; }
-  #row2 { display:flex; gap:10px; margin-top:12px; align-items:center; flex-wrap:wrap; justify-content:center;}
-  #status { color: #6b8f6b; font-size: 12px; margin-top: 10px; min-height: 16px; text-align: center;}
-  #goal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
-          font-size: 64px; font-weight: 800; letter-spacing: 8px; pointer-events: none; }
-  .mono { font-size: 12px; color: #557755; }
+  html, body { background: var(--bg); }
+  body {
+    color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px 16px;
+  }
+  .wrap { width: 100%; max-width: 1080px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; flex-wrap: wrap; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); }
+  .brand h1 { font-size: 20px; font-weight: 800; letter-spacing: .14em; }
+  .brand h1 span { color: var(--green); }
+  nav a { color: var(--muted); text-decoration: none; margin-left: 16px; font-size: 13px; }
+  nav a:hover { color: var(--text); }
+  .tagline { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+  .tagline b { color: var(--text); }
+
+  #layout { display: grid; grid-template-columns: 1fr 300px; gap: 16px; }
+  @media (max-width: 900px) { #layout { grid-template-columns: 1fr; } }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  #courtCard { padding: 10px; }
+  #court { width: 100%; border-radius: 10px; display: block; background: #050705; }
+
+  #scorebar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 0; }
+  .score { font-size: 44px; font-weight: 800; line-height: 1; }
+  .score.bulls { color: var(--green); } .score.bears { color: var(--red); }
+  .scoreLbl { font-size: 11px; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+  #ballReadout { text-align: center; color: var(--muted); font-size: 12px; }
+  #ballReadout b { color: var(--text); font-size: 16px; display: block; }
+
+  #controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .tapBtn {
+    font: 800 20px/1.1 system-ui, sans-serif; padding: 22px 10px; border-radius: 12px; cursor: pointer;
+    border: 1.5px solid; background: transparent; transition: background .12s, transform .05s;
+  }
+  .tapBtn small { display: block; font-size: 12px; font-weight: 500; opacity: .75; margin-top: 4px; }
+  .tapBtn:active { transform: scale(.985); }
+  #btnBull { color: var(--green); border-color: var(--green); }
+  #btnBear { color: var(--red); border-color: var(--red); }
+  #btnBull:hover { background: var(--green-dim); } #btnBear:hover { background: var(--red-dim); }
+  .tapBtn:disabled { opacity: .35; cursor: wait; }
+  .hint { text-align: center; color: var(--muted); font-size: 12px; margin-top: 8px; }
+
+  #side { display: flex; flex-direction: column; gap: 16px; }
+  .panel { padding: 16px; }
+  .panel h2 { font-size: 11px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; margin-bottom: 10px; }
+  #pot { font-size: 30px; font-weight: 800; color: var(--gold); }
+  #potSub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  #countdown { font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; margin-top: 10px; }
+  #countdown.live { color: var(--green); }
+  #matchGoals { display: flex; justify-content: space-between; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  #yourShare { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+  #yourShare b { color: var(--gold); }
+
+  #walletPanel .addr { font-size: 12px; color: var(--muted); word-break: break-all; }
+  .btn {
+    display: inline-block; font: 700 13px system-ui; padding: 10px 16px; border-radius: 9px;
+    border: 1px solid var(--line); color: var(--text); background: var(--panel2); cursor: pointer; text-decoration: none;
+  }
+  .btn:hover { border-color: var(--green); }
+  .btn.primary { background: var(--green); border-color: var(--green); color: #000; }
+  .btn.ghost { background: transparent; color: var(--muted); }
+  .btn:disabled { opacity: .4; cursor: wait; }
+  #walletPanel .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  #sessionInfo { font-size: 12px; color: var(--muted); margin-top: 10px; display: none; }
+  #sessionInfo.on { display: block; }
+  #sessionInfo .ok { color: var(--green); }
+
+  #status { color: var(--muted); font-size: 12px; margin-top: 12px; min-height: 16px; text-align: center; }
+  #metronome { color: var(--muted); font-size: 12px; }
+
+  #goalFlash { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+               font-size: clamp(38px, 8vw, 84px); font-weight: 900; letter-spacing: .1em; pointer-events: none;
+               text-shadow: 0 0 40px currentColor; }
 </style>
 </head>
 <body>
-<h1>EQUITY <span class="b">P</span><span class="r">O</span><span class="b">N</span><span class="r">G</span></h1>
-<div class="sub">the ball <b>is</b> the price — every tap is a real swap, settled in the next ~150ms block<br>
-robinhood chain testnet · chainId 46630 · <a href="raid.html" style="color:#9fd69f">earnings raid →</a></div>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="dot"></span><h1>EQUITY <span>PONG</span></h1></div>
+    <nav>
+      <a href="docs.html">docs</a>
+      <a href="raid.html">earnings raid</a>
+      <a id="explorerLink" target="_blank" href="#">contract ↗</a>
+    </nav>
+  </header>
+  <div class="tagline">the ball <b>is</b> the price — every tap is a real swap on Robinhood Chain testnet, settled in the next ~150ms block. winner takes the pot.</div>
 
-<div id="walletbar">
-  <button id="btnConnect">connect wallet</button>
-  <span id="signerToggle">
-    <button id="modeWallet">wallet</button><button id="modeBurner" class="active">burner</button>
-  </span>
-  <span class="mono" id="whoami"></span>
+  <div id="layout">
+    <div>
+      <div class="card" id="courtCard">
+        <div id="scorebar">
+          <div><div class="score bulls" id="scoreBull">0</div><div class="scoreLbl">Bulls</div></div>
+          <div id="ballReadout"><b id="bps">0 bp</b><span id="taps">0 taps · </span><span id="metronome">– blk/s</span></div>
+          <div><div class="score bears" id="scoreBear">0</div><div class="scoreLbl" style="text-align:right">Bears</div></div>
+        </div>
+        <canvas id="court" width="960" height="480"></canvas>
+      </div>
+      <div id="controls">
+        <button class="tapBtn" id="btnBull">◀ BULL<small>buy PONG · push left goal</small></button>
+        <button class="tapBtn" id="btnBear">BEAR ▶<small>sell PONG · push right goal</small></button>
+      </div>
+      <div class="hint">← → arrow keys work too · ±500bp from anchor = GOAL · 1% of every tap feeds the match pot</div>
+      <div id="status"></div>
+    </div>
+
+    <div id="side">
+      <div class="card panel" id="matchPanel">
+        <h2>Match pot</h2>
+        <div id="pot">0 ETH</div>
+        <div id="potSub">match #1 · 1% of all taps this match</div>
+        <div id="countdown" class="live">--:--</div>
+        <div id="matchGoals"><span>goals this match</span><span><b style="color:var(--green)" id="gBull">0</b> – <b style="color:var(--red)" id="gBear">0</b></span></div>
+        <div id="yourShare">your projected share: <b>—</b></div>
+      </div>
+
+      <div class="card panel" id="walletPanel">
+        <h2>Play</h2>
+        <div id="connectView">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:10px">
+            Connect once. Your wallet signs a single funding transaction; after that, a
+            tab-local game key signs every tap — no more popups.
+          </div>
+          <button class="btn primary" id="btnConnect">connect wallet</button>
+          <div class="row">
+            <button class="btn ghost" id="btnSolo">solo burner instead</button>
+          </div>
+        </div>
+        <div id="sessionInfo">
+          <div class="addr" id="walletAddr"></div>
+          <div id="gameKeyLine" style="margin-top:6px">game key: <span class="ok">active</span> · <span id="gameKeyBal"></span></div>
+          <div class="row">
+            <button class="btn ghost" id="btnCashout">cash out</button>
+            <button class="btn ghost" id="btnTopup">top up</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card panel">
+        <h2>Get equipped</h2>
+        <div class="row">
+          <a class="btn" target="_blank" href="https://faucet.testnet.chain.robinhood.com">faucet ↗</a>
+          <button class="btn" id="btnMint">mint 100 PONG</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px">bears need PONG to sell. mint is open, 20-min cooldown.</div>
+      </div>
+    </div>
+  </div>
 </div>
-
-<div id="hud">
-  <span class="score bull" id="scoreBull">0</span>
-  <span id="taps">taps 0</span>
-  <span id="bps">ball 0bp</span>
-  <span id="metronome" class="mono">– blk/s</span>
-  <span class="score bear" id="scoreBear">0</span>
-</div>
-
-<canvas id="court" width="860" height="420"></canvas>
-
-<div id="controls">
-  <button id="btnBull">◀ BULL<br><small>buy PONG</small></button>
-  <button id="btnBear">BEAR ▶<br><small>sell PONG</small></button>
-</div>
-<div class="sub" style="margin-top:6px">bulls push the price left · bears push it right · ±500bp from anchor = GOAL</div>
-
-<div id="row2">
-  <button id="btnWallet">create burner wallet</button>
-  <button id="btnMint">mint 100 PONG</button>
-  <button id="btnBot">auto-opponent: off</button>
-  <a class="btn" id="faucetLink" target="_blank" href="https://faucet.testnet.chain.robinhood.com">faucet ↗</a>
-  <a class="btn" id="explorerLink" target="_blank" href="#">contract ↗</a>
-</div>
-<div id="status">connecting…</div>
-<div id="goal"></div>
+<div id="goalFlash"></div>
 
 <script type="module">
 import { ethers } from "https://esm.sh/ethers@6.13.4";
-import { RPC, CHAIN_ID, PONG, GAME, TAP_ETH } from "./config.js";
+import { RPC, CHAIN_ID, PONG, GAME_V2, TAP_ETH, FUND_ETH } from "./config.js";
 
 const GAME_ABI = [
-  "function state() view returns (uint256,uint256,int256,uint256,uint256,uint256,uint256)",
+  "function matchState() view returns (uint256 id, uint64 startTs, uint64 endTs, uint32 gBull, uint32 gBear, uint256 pot, bool finalized, int8 winner, int256 ball, uint64 nowTs)",
   "function tapBull(uint256 minOut) payable returns (uint256)",
   "function tapBear(uint256 amountIn, uint256 minOut) returns (uint256)",
-  "function ballBps() view returns (int256)",
-  "event Tap(address indexed player, bool indexed isBull, uint256 amountIn, uint256 amountOut, int256 ballBps)",
-  "event Goal(bool indexed bullsScored, uint256 indexed round, uint256 scoreBulls, uint256 scoreBears, uint256 newAnchor)",
+  "function claim(uint256 id)",
+  "function contribution(uint256 matchId, uint8 team, address player) view returns (uint256)",
+  "function matches(uint256) view returns (uint64 startTs, uint64 endTs, uint32 goalsBulls, uint32 goalsBears, uint256 pot, uint256 volBulls, uint256 volBears, bool finalized, int8 winner)",
+  "function scoreBulls() view returns (uint256)",
+  "function scoreBears() view returns (uint256)",
+  "function totalTaps() view returns (uint256)",
+  "function reserveEth() view returns (uint256)",
+  "function reservePong() view returns (uint256)",
+  "event Tap(address indexed player, bool indexed isBull, uint256 amountIn, uint256 amountOut, int256 ballBps, uint256 indexed matchId)",
+  "event Goal(bool bullsScored, uint256 indexed matchId, uint32 goalsBulls, uint32 goalsBears)",
 ];
 const PONG_ABI = [
   "function mint(uint256 amount)",
@@ -99,249 +197,317 @@ const PONG_ABI = [
 ];
 
 const provider = new ethers.JsonRpcProvider(RPC, CHAIN_ID, { staticNetwork: true });
-const game = new ethers.Contract(GAME, GAME_ABI, provider);
+const game = new ethers.Contract(GAME_V2, GAME_ABI, provider);
 const pong = new ethers.Contract(PONG, PONG_ABI, provider);
 
 const TESTNET_PARAMS = {
-  chainId: "0xB626",
-  chainName: "Robinhood Chain Testnet",
+  chainId: "0xB626", chainName: "Robinhood Chain Testnet",
   nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
   rpcUrls: ["https://rpc.testnet.chain.robinhood.com"],
   blockExplorerUrls: ["https://explorer.testnet.chain.robinhood.com"],
 };
 
 const $ = id => document.getElementById(id);
-function setStatus(t) { $("status").textContent = t; }
+const setStatus = t => $("status").textContent = t;
 const short = a => a ? `${a.slice(0,6)}…${a.slice(-4)}` : "";
+const fmtEth = (wei, digits = 5) => Number(ethers.formatEther(wei || 0)).toFixed(digits);
 
-// ---------- signing: injected wallet OR burner ----------
-let injected = null;
-let walletAddr = null;
-let burner = null;
-let mode = "burner";
+// ================= session key: one wallet signature, then popup-free =================
+let injected = null, walletAddr = null, gameKey = null;   // ethers.Wallet (tab-local)
+let soloMode = false;
 
-const stored = localStorage.getItem("pong_burner");
-if (stored) burner = new ethers.Wallet(stored, provider);
+function setGameKey(w) {
+  gameKey = w;
+  sessionStorage.setItem("pong_gamekey", w.privateKey);
+  $("sessionInfo").classList.add("on");
+  $("connectView").style.display = "none";
+}
+const storedKey = sessionStorage.getItem("pong_gamekey") || localStorage.getItem("pong_burner");
+if (storedKey) {
+  gameKey = new ethers.Wallet(storedKey, provider);
+  walletAddr = sessionStorage.getItem("pong_wallet");
+  if (walletAddr) $("walletAddr").textContent = `wallet: ${walletAddr}`;
+  $("sessionInfo").classList.add("on");
+  $("connectView").style.display = "none";
+}
 
-async function activeSigner() {
-  if (mode === "wallet" && injected && walletAddr) return injected.getSigner(walletAddr);
-  return burner;
-}
-function activeAddress() {
-  if (mode === "wallet" && walletAddr) return walletAddr;
-  return burner?.address;
-}
-function updateWhoami() {
-  const a = activeAddress();
-  $("whoami").textContent = a ? `${mode}: ${short(a)}` : "";
-  $("signerToggle").classList.toggle("show", !!(injected && walletAddr && burner));
-  $("modeWallet").classList.toggle("active", mode === "wallet");
-  $("modeBurner").classList.toggle("active", mode === "burner");
-}
-$("modeWallet").onclick = () => { mode = "wallet"; updateWhoami(); refreshBalances(); };
-$("modeBurner").onclick = () => { mode = "burner"; updateWhoami(); refreshBalances(); };
+function signer() { return gameKey; }
 
 $("btnConnect").onclick = async () => {
-  if (!window.ethereum) {
-    setStatus("no injected wallet found — install MetaMask/Rabby, or use a burner");
-    return;
-  }
+  if (!window.ethereum) return setStatus("no injected wallet found — use solo burner instead");
   try {
     injected = new ethers.BrowserProvider(window.ethereum);
-    const accounts = await injected.send("eth_requestAccounts", []);
-    walletAddr = ethers.getAddress(accounts[0]);
+    walletAddr = ethers.getAddress((await injected.send("eth_requestAccounts", []))[0]);
     const net = await injected.getNetwork();
     if (Number(net.chainId) !== CHAIN_ID) {
-      try {
-        await injected.send("wallet_switchEthereumChain", [{ chainId: TESTNET_PARAMS.chainId }]);
-      } catch (e) {
-        if (e.code === 4902 || /unrecognized|unknown/i.test(e.message || "")) {
+      try { await injected.send("wallet_switchEthereumChain", [{ chainId: TESTNET_PARAMS.chainId }]); }
+      catch (e) {
+        if (e.code === 4902 || /unrecognized|unknown/i.test(e.message || ""))
           await injected.send("wallet_addEthereumChain", [TESTNET_PARAMS]);
-        } else throw e;
+        else throw e;
       }
       injected = new ethers.BrowserProvider(window.ethereum);
     }
-    mode = "wallet";
-    $("btnConnect").textContent = short(walletAddr);
-    $("btnConnect").classList.add("connected");
-    setStatus("wallet connected — fund it from the faucet, then mint PONG for bear taps");
-    updateWhoami(); refreshBalances();
-  } catch (e) {
-    setStatus(`connect failed: ${(e.shortMessage || e.message || "").slice(0, 80)}`);
-  }
+    sessionStorage.setItem("pong_wallet", walletAddr);
+    $("walletAddr").textContent = `wallet: ${walletAddr}`;
+    // create the game key and fund it — the ONE wallet signature
+    const fresh = ethers.Wallet.createRandom().connect(provider);
+    setStatus("sign once: funding your game key…");
+    const walletSigner = await injected.getSigner(walletAddr);
+    const tx = await walletSigner.sendTransaction({ to: fresh.address, value: ethers.parseEther(FUND_ETH) });
+    await tx.wait(1);
+    setGameKey(fresh);
+    setStatus(`game key funded [ok] — taps are popup-free from here`);
+    ensurePong();
+    refreshBalances();
+  } catch (e) { setStatus(`connect failed: ${(e.shortMessage || e.message || "").slice(0, 80)}`); }
 };
-if (window.ethereum) {
-  window.ethereum.on?.("accountsChanged", (accs) => {
-    walletAddr = accs.length ? ethers.getAddress(accs[0]) : null;
-    if (!walletAddr) { injected = null; mode = "burner";
-      $("btnConnect").textContent = "connect wallet"; $("btnConnect").classList.remove("connected"); }
-    else $("btnConnect").textContent = short(walletAddr);
-    updateWhoami(); refreshBalances();
-  });
-  window.ethereum.on?.("chainChanged", () => location.reload());
+
+$("btnSolo").onclick = () => {
+  soloMode = true;
+  const fresh = ethers.Wallet.createRandom().connect(provider);
+  setGameKey(fresh);
+  $("walletAddr").textContent = "solo burner (fund from faucet)";
+  setStatus(`burner ${short(fresh.address)} — send it testnet ETH from the faucet ↗`);
+};
+
+$("btnTopup").onclick = async () => {
+  if (!injected || !walletAddr) return setStatus("reconnect wallet to top up");
+  try {
+    const s = await injected.getSigner(walletAddr);
+    const tx = await s.sendTransaction({ to: gameKey.address, value: ethers.parseEther(FUND_ETH) });
+    await tx.wait(1); refreshBalances();
+  } catch (e) { setStatus(`topup failed: ${(e.shortMessage || "").slice(0, 60)}`); }
+};
+
+$("btnCashout").onclick = async () => {
+  if (!gameKey || !walletAddr) return setStatus("nothing to cash out");
+  try {
+    const bal = await provider.getBalance(gameKey.address);
+    const fee = await provider.getFeeData();
+    const gas = 21000n * (fee.gasPrice || 10000000n);
+    if (bal <= gas) return setStatus("game key is empty");
+    const tx = await gameKey.sendTransaction({ to: walletAddr, value: bal - gas });
+    await tx.wait(1);
+    setStatus("cashed out [ok]"); refreshBalances();
+  } catch (e) { setStatus(`cashout failed: ${(e.shortMessage || "").slice(0, 60)}`); }
+};
+
+// mint PONG to the game key + approve the pool — all locally signed
+async function ensurePong() {
+  if (!gameKey) return;
+  try {
+    const p = pong.connect(gameKey);
+    const bal = await pong.balanceOf(gameKey.address);
+    if (bal < ethers.parseEther("10")) {
+      try { await (await p.mint(ethers.parseEther("1000"))).wait(1); } catch (e) { /* cooldown */ }
+    }
+    if ((await p.allowance(gameKey.address, GAME_V2)) < ethers.parseEther("1000"))
+      await (await p.approve(GAME_V2, ethers.MaxUint256)).wait(1);
+  } catch (e) {}
 }
+$("btnMint").onclick = ensurePong;
 
-$("btnWallet").onclick = async () => {
-  const w = ethers.Wallet.createRandom();
-  localStorage.setItem("pong_burner", w.privateKey);
-  burner = new ethers.Wallet(w.privateKey, provider);
-  mode = "burner";
-  setStatus(`burner ${short(w.address)} created — fund it from the faucet ↗`);
-  updateWhoami(); refreshBalances();
-};
-
-// ---------- chain state polling ----------
-let lastBall = 0, lastBlock = 0, lastBlockT = Date.now();
+// ================= chain state =================
+let lastBall = 0, match = null, lastBlock = 0, lastBlockT = Date.now();
+let myContrib = 0n;
 async function poll() {
   try {
-    const s = await game.state();
-    lastBall = Number(s[2]);
-    $("scoreBull").textContent = s[3];
-    $("scoreBear").textContent = s[4];
-    $("taps").textContent = `taps ${s[6]}`;
-    $("bps").textContent = `ball ${lastBall}bp`;
-  } catch (e) { /* rate limit — keep last frame */ }
+    const s = await game.matchState();
+    lastBall = Number(s[8]);
+    match = { id: Number(s[0]), endTs: Number(s[2]), gBull: s[3], gBear: s[4],
+              pot: s[5], finalized: s[6], winner: s[7], nowTs: Number(s[9]) };
+    $("scoreBull").textContent = await game.scoreBulls();
+    $("scoreBear").textContent = await game.scoreBears();
+    $("taps").textContent = `${await game.totalTaps()} taps · `;
+    $("bps").textContent = `${lastBall} bp`;
+    $("gBull").textContent = match.gBull;
+    $("gBear").textContent = match.gBear;
+    $("pot").textContent = `${fmtEth(match.pot, 7)} ETH`;
+    $("potSub").textContent = `match #${match.id} · 1% of all taps this match`;
+    // projected share
+    if (gameKey) {
+      const m = await game.matches(match.id);
+      const ahead = match.gBull === match.gBear ? 0 : (match.gBull > match.gBear ? 1 : 2);
+      myContrib = (await game.contribution(match.id, 1, gameKey.address))
+                + (await game.contribution(match.id, 2, gameKey.address));
+      if (ahead > 0) {
+        const myWinning = await game.contribution(match.id, ahead, gameKey.address);
+        const teamVol = ahead === 1 ? m[5] : m[6];
+        const share = teamVol > 0n ? (match.pot * myWinning) / teamVol : 0n;
+        $("yourShare").innerHTML = `your projected share: <b>${fmtEth(share)} ETH</b>`;
+      } else {
+        $("yourShare").innerHTML = `your volume: <b>${fmtEth(myContrib)} ETH</b> · tie — pot rolls over`;
+      }
+    }
+  } catch (e) {}
 }
 async function pollBlock() {
   try {
     const n = await provider.getBlockNumber();
     const now = Date.now();
-    if (lastBlock) {
-      const rate = (n - lastBlock) / ((now - lastBlockT) / 1000);
-      $("metronome").textContent = `${rate.toFixed(1)} blk/s · #${n}`;
-    }
+    if (lastBlock) $("metronome").textContent = `${((n - lastBlock) / ((now - lastBlockT) / 1000)).toFixed(1)} blk/s`;
     lastBlock = n; lastBlockT = now;
   } catch (e) {}
 }
-setInterval(poll, 250); setInterval(pollBlock, 2000); poll(); pollBlock();
+setInterval(poll, 700); setInterval(pollBlock, 5000); poll(); pollBlock();
 
-// ---------- goal events ----------
+// countdown
+setInterval(() => {
+  if (!match) return;
+  const left = match.endTs * 1000 - Date.now();
+  if (left <= 0) { $("countdown").textContent = "settling…"; $("countdown").classList.remove("live"); return; }
+  const mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
+  $("countdown").textContent = `${mm}:${String(ss).padStart(2, "0")} left`;
+}, 1000);
+
+// ================= events: ripples + goal flash =================
 const iface = new ethers.Interface(GAME_ABI);
 let lastLogBlock = 0;
-async function pollGoals() {
+const ripples = [];
+async function pollEvents() {
   try {
     const n = await provider.getBlockNumber();
-    const from = Math.max(lastLogBlock + 1, n - 2000);
-    const logs = await provider.getLogs({ address: GAME, fromBlock: from, toBlock: n,
-      topics: [iface.getEvent("Goal").topicHash] });
-    for (const l of logs) showGoal(iface.decodeEventLog("Goal", l.data, l.topics)[0]);
+    const from = Math.max(lastLogBlock + 1, n - 30000);
+    const [taps, goals] = await Promise.all([
+      provider.getLogs({ address: GAME_V2, fromBlock: from, toBlock: n, topics: [iface.getEvent("Tap").topicHash] }),
+      provider.getLogs({ address: GAME_V2, fromBlock: from, toBlock: n, topics: [iface.getEvent("Goal").topicHash] }),
+    ]);
+    for (const l of taps) {
+      const t = iface.decodeEventLog("Tap", l.data, l.topics);
+      spawnRipple(t[1]);
+    }
+    for (const l of goals) {
+      const g = iface.decodeEventLog("Goal", l.data, l.topics);
+      showGoal(g[0]);
+    }
     lastLogBlock = n;
   } catch (e) {}
 }
-setInterval(pollGoals, 1000);
+setInterval(pollEvents, 2500);
+function spawnRipple(isBull) { ripples.push({ t: 0, bull: isBull }); }
 function showGoal(bulls) {
-  const el = $("goal");
-  el.textContent = bulls ? "[ GOAL — BULLS ]" : "[ GOAL — BEARS ]";
-  el.style.color = bulls ? "var(--bull)" : "var(--bear)";
+  const el = $("goalFlash");
+  el.textContent = bulls ? "GOAL — BULLS" : "GOAL — BEARS";
+  el.style.color = bulls ? "var(--green)" : "var(--red)";
   el.style.display = "flex";
-  setTimeout(() => el.style.display = "none", 1200);
+  goalBurst(bulls);
+  setTimeout(() => el.style.display = "none", 1100);
 }
 
-// ---------- rendering ----------
+// ================= fluid rendering =================
 const cv = $("court"), ctx = cv.getContext("2d");
-let renderBall = 0;
+const ball = { x: 0, y: 0, vx: 0, vy: 0.24 };   // spring toward chain x; free vertical bounce
+const particles = [];
+function goalBurst(bulls) {
+  const W = cv.width, px = bulls ? 30 : W - 30;
+  for (let i = 0; i < 60; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 5;
+    particles.push({ x: px, y: cv.height / 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                     life: 1, color: bulls ? "#00C805" : "#FF5000" });
+  }
+}
 function draw() {
-  renderBall += (lastBall - renderBall) * 0.25;
   const W = cv.width, H = cv.height;
-  ctx.clearRect(0, 0, W, H);
-  ctx.strokeStyle = "#1e3a1e"; ctx.setLineDash([6, 8]);
-  ctx.beginPath(); ctx.moveTo(W/2, 0); ctx.lineTo(W/2, H); ctx.stroke();
+  // spring toward chain truth (critically damped feel)
+  const targetX = (Math.max(-550, Math.min(550, lastBall)) / 550) * (W / 2 - 26);
+  ball.vx += (targetX - ball.x) * 0.045;
+  ball.vx *= 0.90;
+  ball.x += ball.vx;
+  // vertical life: constant bounce, nudged by tap impulses
+  ball.y += ball.vy;
+  if (ball.y > H / 2 - 30 || ball.y < -H / 2 + 30) ball.vy *= -1;
+  // trail fade
+  ctx.fillStyle = "rgba(5,7,5,0.28)";
+  ctx.fillRect(0, 0, W, H);
+  // court lines
+  ctx.strokeStyle = "#16211a"; ctx.setLineDash([4, 10]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
   ctx.setLineDash([]);
-  const gx = (W/2) * (500/550);
-  ctx.fillStyle = "#22c55e18"; ctx.fillRect(0, 0, W/2 - gx, H);
-  ctx.fillStyle = "#ef444418"; ctx.fillRect(W/2 + gx, 0, W/2 - gx, H);
-  const t = Date.now() / 1000;
-  const bx = W/2 + (Math.max(-550, Math.min(550, renderBall)) / 550) * (W/2 - 20);
-  const by = H/2 + Math.sin(t * 3.1) * (H/2 - 40) * Math.min(1, Math.abs(renderBall)/300 + 0.25);
-  ctx.beginPath(); ctx.arc(bx, by, 12, 0, 7);
-  ctx.fillStyle = renderBall >= 0 ? "#22c55e" : "#ef4444";
-  ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 24; ctx.fill(); ctx.shadowBlur = 0;
-  ctx.fillStyle = "#22c55e66"; ctx.fillRect(6, H/2 - 46, 10, 92);
-  ctx.fillStyle = "#ef444466"; ctx.fillRect(W - 16, H/2 - 46, 10, 92);
+  const gx = (W / 2) * (500 / 550);
+  ctx.fillStyle = "#00C80510"; ctx.fillRect(0, 0, W / 2 - gx, H);
+  ctx.fillStyle = "#FF500010"; ctx.fillRect(W / 2 + gx, 0, W / 2 - gx, H);
+  // paddles
+  ctx.fillStyle = "#00C80555"; ctx.fillRect(8, H / 2 - 52, 8, 104);
+  ctx.fillStyle = "#FF500055"; ctx.fillRect(W - 16, H / 2 - 52, 8, 104);
+  // ripples from tap events
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const r = ripples[i]; r.t += 0.03;
+    if (r.t >= 1) { ripples.splice(i, 1); continue; }
+    ctx.beginPath();
+    ctx.arc(W / 2 + ball.x, H / 2 + ball.y, 12 + r.t * 46, 0, 7);
+    ctx.strokeStyle = (r.bull ? "#00C805" : "#FF5000") + Math.floor((1 - r.t) * 160).toString(16).padStart(2, "0");
+    ctx.lineWidth = 2; ctx.stroke();
+  }
+  // goal particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.life -= 0.016;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, 3, 3);
+    ctx.globalAlpha = 1;
+  }
+  // the ball
+  const bx = W / 2 + ball.x, by = H / 2 + ball.y;
+  const col = lastBall >= 0 ? "#00C805" : "#FF5000";
+  const grad = ctx.createRadialGradient(bx, by, 0, bx, by, 26);
+  grad.addColorStop(0, col); grad.addColorStop(0.35, col + "88"); grad.addColorStop(1, "transparent");
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(bx, by, 26, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(bx, by, 9, 0, 7); ctx.fillStyle = "#fff"; ctx.fill();
   requestAnimationFrame(draw);
 }
 draw();
 
-// ---------- taps ----------
+// ================= taps =================
 const btnBull = $("btnBull"), btnBear = $("btnBear");
-let busy = false;
+let busy = false, errUntil = 0;
 async function tap(bull) {
-  const signer = await activeSigner();
-  if (!signer) { setStatus("connect a wallet or create a burner first"); return; }
+  const s = signer();
+  if (!s) { setStatus("connect wallet or start a solo burner first"); return; }
   if (busy) return;
   busy = true; btnBull.disabled = btnBear.disabled = true;
+  ball.vy += (Math.random() - 0.5) * 0.35;   // instant local feedback; chain confirms next block
   try {
-    const g = game.connect(signer);
-    const tx = bull
-      ? await g.tapBull(0, { value: ethers.parseEther(TAP_ETH) })
-      : await g.tapBear(ethers.parseEther("0.05"), 0);
-    setStatus(`tap submitted ${tx.hash.slice(0,12)}… — waiting for block`);
-    await tx.wait(1);
-    setStatus(`included [ok] · ${short(await signer.getAddress())}`);
-    poll(); refreshBalances();
+    const g = game.connect(s);
+    let tx;
+    if (bull) {
+      // tap = 0.75% of pool depth → ~3-4 taps per goal at any pool size
+      const depth = (await game.reserveEth().catch(() => null)) ?? ethers.parseEther("0.001");
+      tx = await g.tapBull(0, { value: (depth * 75n) / 10000n });
+    } else {
+      const depth = (await game.reservePong().catch(() => null)) ?? ethers.parseEther("1");
+      tx = await g.tapBear((depth * 75n) / 10000n, 0);
+    }
+    setStatus(`tap ${tx.hash.slice(0, 10)}… in flight`);
+    tx.wait(1).then(() => { poll(); refreshBalances(); });
   } catch (e) {
-    const msg = e.shortMessage || e.message || "";
     errUntil = Date.now() + 10_000;
-    setStatus(`tap failed: ${msg.slice(0, 90)}`);
+    setStatus(`tap failed: ${(e.shortMessage || e.message || "").slice(0, 90)}`);
   } finally { busy = false; btnBull.disabled = btnBear.disabled = false; }
 }
 btnBull.onclick = () => tap(true);
 btnBear.onclick = () => tap(false);
-addEventListener("keydown", (e) => {
+addEventListener("keydown", e => {
   if (e.key === "ArrowLeft") tap(true);
   if (e.key === "ArrowRight") tap(false);
 });
 
-// ---------- mint + balances ----------
-$("btnMint").onclick = async () => {
-  const signer = await activeSigner();
-  if (!signer) return setStatus("connect a wallet or create a burner first");
-  try {
-    const tx = await pong.connect(signer).mint(ethers.parseEther("100"));
-    await tx.wait(1);
-    setStatus("minted 100 PONG [ok] — approving game…");
-    const p = pong.connect(signer);
-    const addr = await signer.getAddress();
-    if ((await p.allowance(addr, GAME)) < ethers.parseEther("1000")) {
-      await (await p.approve(GAME, ethers.MaxUint256)).wait(1);
-    }
-    refreshBalances();
-  } catch (e) { errUntil = Date.now() + 10_000;
-    setStatus(`mint failed: ${(e.shortMessage || "").slice(0, 60)}`); }
-};
-let errUntil = 0;   // don't stomp error messages with balance lines
 async function refreshBalances() {
-  const a = activeAddress();
-  if (!a || Date.now() < errUntil) return;
+  if (!gameKey || Date.now() < errUntil) return;
   try {
-    const eth = await provider.getBalance(a);
-    const pg = await pong.balanceOf(a);
-    setStatus(`${mode} ${short(a)} · ${ethers.formatEther(eth).slice(0,7)} ETH · ${ethers.formatEther(pg).slice(0,6)} PONG`);
+    const eth = await provider.getBalance(gameKey.address);
+    const pg = await pong.balanceOf(gameKey.address);
+    $("gameKeyBal").textContent = `${fmtEth(eth, 4)} ETH · ${Number(ethers.formatEther(pg)).toFixed(1)} PONG`;
+    if (!$("walletAddr").textContent) $("walletAddr").textContent = `game key: ${gameKey.address}`;
   } catch (e) {}
 }
-setInterval(refreshBalances, 8000);
+setInterval(refreshBalances, 9000);
+refreshBalances();
 
-// ---------- auto-opponent (always burner-signed: popup-free) ----------
-let bot = null, botSide = false, savedMode = null;
-$("btnBot").onclick = (e) => {
-  if (bot) {
-    clearInterval(bot); bot = null;
-    if (savedMode) { mode = savedMode; savedMode = null; updateWhoami(); }
-    e.target.textContent = "auto-opponent: off"; return;
-  }
-  if (!burner) return setStatus("auto-opponent needs a burner wallet (popup-free)");
-  e.target.textContent = "auto-opponent: ON";
-  savedMode = mode; mode = "burner"; updateWhoami();
-  bot = setInterval(() => {
-    if (busy) return;
-    botSide = !botSide || Math.random() < 0.35;
-    tap(!botSide);
-  }, 1200);
-};
-
-$("explorerLink").href = `https://explorer.testnet.chain.robinhood.com/address/${GAME}`;
-updateWhoami();
-setStatus(burner ? `burner ${short(burner.address)} ready` : "connect a wallet or create a burner to play");
+$("explorerLink").href = `https://explorer.testnet.chain.robinhood.com/address/${GAME_V2}`;
 </script>
 </body>
 </html>
