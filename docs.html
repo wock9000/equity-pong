@@ -46,8 +46,8 @@
   <p>The game contract holds a micro constant-product AMM (ETH&nbsp;vs&nbsp;PONG). The ball's x-position is the pool price measured in basis points from the round's anchor price:</p>
   <div class="card"><code>ball = (price / anchor − 1) × 10,000</code></div>
   <ul>
-    <li><b style="color:var(--green)">Bull tap</b> = buy PONG with ETH → the price (ball) moves toward the bulls' goal.</li>
-    <li><b style="color:var(--red)">Bear tap</b> = sell PONG for ETH → the ball moves toward the bears' goal.</li>
+    <li><b style="color:var(--green)">Bull tap</b> = buy PONG with ETH → price rises → the ball drives <b>right</b>, toward the bull goal.</li>
+    <li><b style="color:var(--red)">Bear tap</b> = sell PONG for ETH → price falls → the ball drives <b>left</b>, toward the bear goal.</li>
     <li>When the ball exits <b>±500bp</b> from the anchor, the team that pushed it out scores. The band re-anchors at the new price instantly — the scoring tap <i>is</i> the goal; no reset transaction, no pause in play.</li>
   </ul>
   <p>Because the ball is an AMM price, every push has real cost and real counterparty: you are always trading against everyone else playing, right now. That is the point of the demo — sub-second finality you can <i>feel</i>, because your swap and your rival's counter-swap land in consecutive 150&nbsp;ms blocks.</p>
@@ -61,6 +61,15 @@
     <li>A tie rolls the entire pot into the next match. Pots compound until somebody wins.</li>
   </ul>
   <div class="warn">Your projected share is shown live in the side panel. Volume on the losing team earns nothing — flip sides when the game flips.</div>
+
+  <h2>Why it feels instant</h2>
+  <p>A wallet popup per tap, or waiting on a receipt, would cap the game at roughly one action per second. Equity Pong borrows game netcode instead:</p>
+  <ul>
+    <li><b>Client-side prediction.</b> The page runs a bit-exact mirror of the contract's AMM math, so the moment you tap, the ball, the score band and the readout all move in the same frame — no network in the loop.</li>
+    <li><b>Fire-and-forget signing.</b> Each tap is signed locally against a cached nonce with a fixed gas limit, then POSTed once. Nothing awaits a receipt. Measured tap→chain: <b>~53–90&nbsp;ms</b>.</li>
+    <li><b>Reconciliation.</b> Every few seconds the page reads real chain state and snaps the simulation back to truth when nothing is in flight — the same prediction/rollback pattern multiplayer games use.</li>
+  </ul>
+  <div class="warn">This means the game stays fluid even when the public testnet RPC throttles: your inputs never block on it. Point the page at your own endpoint with <code>?rpc=https://…</code> if you want faster reconciliation.</div>
 
   <h2>Session keys — one signature, then no popups</h2>
   <p>Wallet popups would kill a 10-actions-per-second game, so Equity Pong uses the session-key pattern:</p>
