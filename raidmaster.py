@@ -60,6 +60,10 @@ def main():
             if d >= 200:
                 print(f"  dislocation {d}bp -> spawning boss", flush=True)
                 print("  spawn tx:", send(RAID, "0xb547aeda"), flush=True)
+                time.sleep(15)
+                bal = int(rpc("eth_getBalance", [ADDR, "latest"])["result"], 16)
+                if bal > 600_000_000_000_000:   # keep 0.0006 ETH reserve
+                    print("  sponsor tx:", send(RAID, "0x77c93662", value=100_000_000_000_000), flush=True)
         except Exception as e:
             print("raidmaster err:", str(e)[:200], flush=True)
         time.sleep(random.uniform(240, 480))
