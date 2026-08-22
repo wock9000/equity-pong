@@ -281,6 +281,7 @@ async function tap(bull) {
     poll(); refreshBalances();
   } catch (e) {
     const msg = e.shortMessage || e.message || "";
+    errUntil = Date.now() + 10_000;
     setStatus(`tap failed: ${msg.slice(0, 90)}`);
   } finally { busy = false; btnBull.disabled = btnBear.disabled = false; }
 }
@@ -305,11 +306,13 @@ $("btnMint").onclick = async () => {
       await (await p.approve(GAME, ethers.MaxUint256)).wait(1);
     }
     refreshBalances();
-  } catch (e) { setStatus(`mint failed: ${(e.shortMessage || "").slice(0, 60)}`); }
+  } catch (e) { errUntil = Date.now() + 10_000;
+    setStatus(`mint failed: ${(e.shortMessage || "").slice(0, 60)}`); }
 };
+let errUntil = 0;   // don't stomp error messages with balance lines
 async function refreshBalances() {
   const a = activeAddress();
-  if (!a) return;
+  if (!a || Date.now() < errUntil) return;
   try {
     const eth = await provider.getBalance(a);
     const pg = await pong.balanceOf(a);
