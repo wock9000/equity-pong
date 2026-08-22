@@ -52,6 +52,14 @@
   </ul>
   <p>Because the ball is an AMM price, every push has real cost and real counterparty: you are always trading against everyone else playing, right now. That is the point of the demo — sub-second finality you can <i>feel</i>, because your swap and your rival's counter-swap land in consecutive 150&nbsp;ms blocks.</p>
 
+  <h2>Play first, decide later</h2>
+  <p>The court opens in <b>practice</b>: no wallet, no signature, no chain, no modal. It runs the exact same
+     gravity and AMM math locally, so the mechanic sells itself in the first three seconds. When you want the
+     pot, hit <b>go live</b> — one signature funds a game key and every tap starts hitting Robinhood Chain.</p>
+  <p>An empty court is the enemy of a new player, so there is always a rival: the <b>ghost</b> replays the taps
+     of the last real match from on-chain <code>Tap</code> events, decaying under the same gravity you face. If
+     the chain has no rally to replay yet, a synthetic <b>pacer</b> takes its place.</p>
+
   <h2>Gravity — the thing that makes it a game</h2>
   <p>A button you can spam is not a game. So the anchor <b>chases the price</b>: it eases toward the live
      price over 30 seconds, which means any lead you build <i>melts continuously</i> at roughly
@@ -129,6 +137,11 @@
   </table>
   </div>
   <p>Source, tests (23/23), and deployment scripts: <a href="https://github.com/wock9000/equity-pong" style="color:var(--green)">github.com/wock9000/equity-pong</a>.</p>
+
+  <h2>Trophies</h2>
+  <p>Every goal can be saved as a <b>goal card</b> — a 1200&times;630 PNG rendered in the browser with your
+     combo, peak basis points, career goals and the trace of the rally that scored. Your peak bp, best combo
+     and career goals persist locally as records to beat.</p>
 
   <h2>FAQ</h2>
   <h3>Is this real money?</h3>
