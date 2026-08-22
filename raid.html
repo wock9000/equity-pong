@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EARNINGS RAID — the boss is a price dislocation</title>
+<style>
+  :root { --bull:#22c55e; --bear:#ef4444; --gold:#eab308; --bg:#0f0a0a; --panel:#1a1010; --line:#3a1e1e; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: #f2d9d9; font: 14px/1.4 ui-monospace, Menlo, monospace;
+         display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 18px; }
+  h1 { font-size: 22px; letter-spacing: 4px; color: var(--gold); }
+  .sub { color: #8f6b6b; margin: 4px 0 14px; text-align: center; }
+  a { color: #d9a0a0; }
+  #arena { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 22px; width: 860px; max-width: 96vw; }
+  #hpbar { height: 34px; background: #2a1515; border-radius: 6px; overflow: hidden; position: relative; border: 1px solid var(--line); }
+  #hpfill { height: 100%; background: linear-gradient(90deg, #ef4444, #b91c1c); transition: width .3s; }
+  #hptext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000; }
+  #prices { display: flex; justify-content: space-around; margin: 18px 0; text-align: center; }
+  #prices .p { font-size: 22px; font-weight: 700; }
+  #prices .lbl { color: #8f6b6b; font-size: 11px; }
+  #gap { font-size: 30px; font-weight: 800; text-align: center; color: var(--gold); }
+  #controls { display: flex; gap: 14px; margin: 16px 0; justify-content: center; }
+  button { font: 700 16px/1 ui-monospace, monospace; padding: 14px 26px; border-radius: 8px;
+           border: 1px solid var(--gold); color: var(--gold); cursor: pointer; background: transparent; }
+  button:hover { background: #eab30822; }
+  button:disabled { opacity: .35; cursor: wait; }
+  #btnClaim { border-color: var(--bull); color: var(--bull); }
+  #lb { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 12px; }
+  #lb .row { display: flex; justify-content: space-between; padding: 2px 6px; }
+  #walletbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; justify-content: center; }
+  #walletbar button, #row2 button, #row2 a.btn { font-size: 12px; padding: 8px 14px; border:1px solid var(--line);
+        border-radius:6px; color:#d9a0a0; background:transparent; cursor:pointer; text-decoration:none; font-weight:400; }
+  #btnConnect { border-color:#6a3a3a !important; color:#f2d9d9 !important; font-weight:700 !important; }
+  #btnConnect.connected { border-color: var(--bull) !important; color: var(--bull) !important; }
+  #signerToggle { display:none; gap:0; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  #signerToggle.show { display:flex; }
+  #signerToggle button { border:none !important; border-radius:0 !important; }
+  #signerToggle button.active { background:#3a1e1e; color:#f2d9d9; }
+  #row2 { display:flex; gap:10px; margin-top:12px; align-items:center; flex-wrap:wrap; justify-content:center;}
+  #status { color: #8f6b6b; font-size: 12px; margin-top: 10px; min-height: 16px; text-align: center;}
+  .mono { font-size: 12px; color: #775555; }
+</style>
+</head>
+<body>
+<h1>EARNINGS RAID</h1>
+<div class="sub">the boss <b>is</b> a price dislocation — your damage is the arbitrage<br>
+robinhood chain testnet · <a href="./">← equity pong</a></div>
+
+<div id="walletbar">
+  <button id="btnConnect">connect wallet</button>
+  <span id="signerToggle">
+    <button id="modeWallet">wallet</button><button id="modeBurner" class="active">burner</button>
+  </span>
+  <span class="mono" id="whoami"></span>
+</div>
+
+<div id="arena">
+  <div id="gap">—</div>
+  <div class="sub" id="dir">waiting for boss…</div>
+  <div id="hpbar"><div id="hpfill" style="width:0%"></div><div id="hptext"></div></div>
+  <div id="prices">
+    <div><div class="lbl">POOL (AMM)</div><div class="p" id="poolPx">—</div></div>
+    <div><div class="lbl">ORACLE (fair)</div><div class="p" id="oraclePx">—</div></div>
+    <div><div class="lbl">POT</div><div class="p" id="pot">—</div></div>
+  </div>
+  <div id="controls">
+    <button id="btnAttack">ATTACK</button>
+    <button id="btnSponsor">sponsor pot</button>
+    <button id="btnClaim">claim</button>
+  </div>
+  <div id="lb"><div class="row" style="color:#8f6b6b"><span>DAMAGE LEADERBOARD (this boss)</span><span>bps</span></div><div id="lbrows"></div></div>
+</div>
+
+<div id="row2">
+  <button id="btnWallet">create burner wallet</button>
+  <button id="btnMint">mint 100 PONG</button>
+  <a class="btn" target="_blank" href="https://faucet.testnet.chain.robinhood.com">faucet ↗</a>
+  <a class="btn" id="explorerLink" target="_blank" href="#">raid contract ↗</a>
+</div>
+<div id="status">connecting…</div>
+
+<script type="module">
+import { ethers } from "https://esm.sh/ethers@6.13.4";
+import { RPC, CHAIN_ID, PONG, RAID, RAID_POOL, ORACLE } from "./config.js";
+
+const RAID_ABI = [
+  "function dislocationBps() view returns (uint256)",
+  "function bosses(uint256) view returns (uint256 hp0, uint256 pot, uint256 totalDamage, bool alive, bool poolWasRich)",
+  "function bossId() view returns (uint256)",
+  "function damage(uint256, address) view returns (uint256)",
+  "function spawn() returns (uint256)",
+  "function sponsor() payable",
+  "function attackBull(uint256 minOut) payable",
+  "function attackBear(uint256 amountIn, uint256 minOut)",
+  "function claim(uint256 id)",
+  "event Hit(uint256 indexed bossId, address indexed player, uint256 damage, uint256 hpLeft)",
+  "event Kill(uint256 indexed bossId, uint256 totalDamage, uint256 pot)",
+];
+const POOL_ABI = ["function reserveEth() view returns (uint256)", "function reservePong() view returns (uint256)", "function price() view returns (uint256)"];
+const ORACLE_ABI = ["function price() view returns (uint256)"];
+const PONG_ABI = [
+  "function mint(uint256 amount)", "function balanceOf(address) view returns (uint256)",
+  "function approve(address spender, uint256 amount) returns (bool)",
+  "function allowance(address owner, address spender) view returns (uint256)",
+];
+
+const provider = new ethers.JsonRpcProvider(RPC, CHAIN_ID, { staticNetwork: true });
+const raid = new ethers.Contract(RAID, RAID_ABI, provider);
+const pool = new ethers.Contract(RAID_POOL, POOL_ABI, provider);
+const oracle = new ethers.Contract(ORACLE, ORACLE_ABI, provider);
+const pong = new ethers.Contract(PONG, PONG_ABI, provider);
+
+const TESTNET_PARAMS = {
+  chainId: "0xB626", chainName: "Robinhood Chain Testnet",
+  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+  rpcUrls: ["https://rpc.testnet.chain.robinhood.com"],
+  blockExplorerUrls: ["https://explorer.testnet.chain.robinhood.com"],
+};
+
+const $ = id => document.getElementById(id);
+const setStatus = t => $("status").textContent = t;
+const short = a => a ? `${a.slice(0,6)}…${a.slice(-4)}` : "";
+const fmtPx = p => p ? `$${(Number(ethers.formatEther(p)) * 1000).toFixed(4)}` : "—";
+
+// ---- signing (same wallet|burner pattern as pong) ----
+let injected = null, walletAddr = null, burner = null, mode = "burner";
+const stored = localStorage.getItem("pong_burner");
+if (stored) burner = new ethers.Wallet(stored, provider);
+async function activeSigner() { return (mode === "wallet" && injected && walletAddr) ? injected.getSigner(walletAddr) : burner; }
+function activeAddress() { return (mode === "wallet" && walletAddr) ? walletAddr : burner?.address; }
+function updateWhoami() {
+  const a = activeAddress();
+  $("whoami").textContent = a ? `${mode}: ${short(a)}` : "";
+  $("signerToggle").classList.toggle("show", !!(injected && walletAddr && burner));
+  $("modeWallet").classList.toggle("active", mode === "wallet");
+  $("modeBurner").classList.toggle("active", mode === "burner");
+}
+$("modeWallet").onclick = () => { mode = "wallet"; updateWhoami(); refreshBalances(); };
+$("modeBurner").onclick = () => { mode = "burner"; updateWhoami(); refreshBalances(); };
+$("btnConnect").onclick = async () => {
+  if (!window.ethereum) return setStatus("no injected wallet — install MetaMask/Rabby, or use a burner");
+  try {
+    injected = new ethers.BrowserProvider(window.ethereum);
+    walletAddr = ethers.getAddress((await injected.send("eth_requestAccounts", []))[0]);
+    const net = await injected.getNetwork();
+    if (Number(net.chainId) !== CHAIN_ID) {
+      try { await injected.send("wallet_switchEthereumChain", [{ chainId: TESTNET_PARAMS.chainId }]); }
+      catch (e) {
+        if (e.code === 4902 || /unrecognized|unknown/i.test(e.message || ""))
+          await injected.send("wallet_addEthereumChain", [TESTNET_PARAMS]);
+        else throw e;
+      }
+      injected = new ethers.BrowserProvider(window.ethereum);
+    }
+    mode = "wallet";
+    $("btnConnect").textContent = short(walletAddr);
+    $("btnConnect").classList.add("connected");
+    updateWhoami(); refreshBalances();
+  } catch (e) { setStatus(`connect failed: ${(e.shortMessage || e.message || "").slice(0, 80)}`); }
+};
+if (window.ethereum) {
+  window.ethereum.on?.("accountsChanged", (a) => location.reload());
+  window.ethereum.on?.("chainChanged", () => location.reload());
+}
+$("btnWallet").onclick = () => {
+  const w = ethers.Wallet.createRandom();
+  localStorage.setItem("pong_burner", w.privateKey);
+  burner = new ethers.Wallet(w.privateKey, provider);
+  mode = "burner"; updateWhoami(); refreshBalances();
+  setStatus(`burner ${short(w.address)} created — fund it from the faucet ↗`);
+};
+
+// ---- boss state ----
+let boss = null, reserves = null, oracleP = null;
+async function poll() {
+  try {
+    const [d, id, re, rp, op] = await Promise.all([
+      raid.dislocationBps(), raid.bossId(), pool.reserveEth(), pool.reservePong(), oracle.price()]);
+    reserves = { e: re, p: rp }; oracleP = op;
+    let b = null;
+    if (id > 0n) b = await raid.bosses(id);
+    boss = b ? { id: Number(id), hp0: Number(b[0]), pot: b[1], totalDamage: Number(b[2]), alive: b[3], poolWasRich: b[4] } : null;
+    const disloc = Number(d);
+    const poolPx = (re * 10n ** 18n) / rp;
+    $("poolPx").textContent = fmtPx(poolPx);
+    $("oraclePx").textContent = fmtPx(op);
+    $("gap").textContent = boss?.alive ? `BOSS HP: ${disloc} bp` : (disloc >= 200 ? `${disloc}bp dislocation — SPAWN THE BOSS` : "no dislocation — market calm");
+    $("dir").textContent = boss?.alive
+      ? (poolPx > op ? "pool RICH vs oracle → attack = SELL PONG (bear)" : "pool CHEAP vs oracle → attack = BUY PONG (bull)")
+      : "raid master steps the oracle every few minutes — watch for the next report";
+    $("pot").textContent = boss ? `${Number(ethers.formatEther(boss.pot)).toFixed(5)} ETH` : "—";
+    $("hpfill").style.width = boss?.alive ? `${Math.min(100, disloc / boss.hp0 * 100)}%` : "0%";
+    $("hptext").textContent = boss?.alive ? `${disloc} / ${boss.hp0} bp` : (boss ? "BOSS DEAD" : "");
+    $("btnClaim").style.display = boss && !boss.alive && boss.pot > 0n ? "" : "none";
+  } catch (e) {}
+}
+setInterval(poll, 1500); poll();
+
+// ---- leaderboard from Hit events ----
+async function pollLb() {
+  try {
+    if (!boss) return;
+    const n = await provider.getBlockNumber();
+    const iface = new ethers.Interface(RAID_ABI);
+    const logs = await provider.getLogs({ address: RAID, fromBlock: Math.max(0, n - 500000), toBlock: n,
+      topics: [iface.getEvent("Hit").topicHash, ethers.zeroPadValue(ethers.toBeHex(boss.id), 32)] });
+    const dmg = {};
+    for (const l of logs) {
+      const h = iface.decodeEventLog("Hit", l.data, l.topics);
+      const who = h[1];
+      dmg[who] = (dmg[who] || 0) + Number(h[2]);
+    }
+    const rows = Object.entries(dmg).sort((a, b) => b[1] - a[1]).slice(0, 8)
+      .map(([w, d]) => `<div class="row"><span>${short(w)}${w === activeAddress() ? " (you)" : ""}</span><span>${d}</span></div>`);
+    $("lbrows").innerHTML = rows.join("") || `<div class="row"><span>no hits yet — be the first</span><span></span></div>`;
+  } catch (e) {}
+}
+setInterval(pollLb, 4000);
+
+// ---- attack: exact convergence sizing ----
+function convergenceInput(poolRich) {
+  const E = reserves.e, P = reserves.p, o = oracleP;
+  if (poolRich) { // sell PONG: x = sqrt(E*P/o) - P, +2% buffer
+    const x = sqrtBig((E * P) / o) - P;
+    return (x * 102n) / 100n;
+  } else {        // buy with ETH: y = sqrt(E*P*o) - E, +2% buffer
+    const y = sqrtBig((E * P * o) / 10n ** 18n) - E;
+    return (y * 102n) / 100n;
+  }
+}
+function sqrtBig(v) {
+  if (v <= 0n) return 0n;
+  let x = v, y = (x + 1n) / 2n;
+  while (y < x) { x = y; y = (x + v / x) / 2n; }
+  return x;
+}
+let busy = false;
+$("btnAttack").onclick = async () => {
+  const signer = await activeSigner();
+  if (!signer) return setStatus("connect a wallet or create a burner first");
+  if (busy) return;
+  busy = true; $("btnAttack").disabled = true;
+  try {
+    if (!boss || !boss.alive) {
+      // maybe we can spawn it ourselves
+      const r = raid.connect(signer);
+      setStatus("no live boss — trying spawn()…");
+      const tx = await r.spawn();
+      await tx.wait(1); poll();
+      return;
+    }
+    const poolPx = (reserves.e * 10n ** 18n) / reserves.p;
+    const poolRich = poolPx > oracleP;
+    const r = raid.connect(signer);
+    let tx;
+    if (poolRich) {
+      const amt = convergenceInput(true);
+      const p = pong.connect(signer);
+      if ((await p.allowance(await signer.getAddress(), RAID)) < amt)
+        await (await p.approve(RAID, ethers.MaxUint256)).wait(1);
+      tx = await r.attackBear(amt, 0);
+    } else {
+      const amt = convergenceInput(false);
+      tx = await r.attackBull(0, { value: amt });
+    }
+    setStatus(`attack submitted ${tx.hash.slice(0,12)}…`);
+    await tx.wait(1);
+    setStatus("hit landed [ok]");
+    poll(); pollLb(); refreshBalances();
+  } catch (e) {
+    errUntil = Date.now() + 10_000;
+    setStatus(`attack failed: ${(e.shortMessage || e.message || "").slice(0, 90)}`);
+  } finally { busy = false; $("btnAttack").disabled = false; }
+};
+$("btnSponsor").onclick = async () => {
+  const signer = await activeSigner();
+  if (!signer) return setStatus("connect a wallet or create a burner first");
+  try {
+    const tx = await raid.connect(signer).sponsor({ value: ethers.parseEther("0.0002") });
+    await tx.wait(1); setStatus("sponsored 0.0002 ETH [ok]"); poll();
+  } catch (e) { errUntil = Date.now() + 10_000; setStatus(`sponsor failed: ${(e.shortMessage || "").slice(0, 60)}`); }
+};
+$("btnClaim").onclick = async () => {
+  const signer = await activeSigner();
+  if (!signer || !boss) return;
+  try {
+    const tx = await raid.connect(signer).claim(boss.id);
+    await tx.wait(1); setStatus("claimed [ok]"); poll(); refreshBalances();
+  } catch (e) { errUntil = Date.now() + 10_000; setStatus(`claim failed: ${(e.shortMessage || "").slice(0, 60)}`); }
+};
+$("btnMint").onclick = async () => {
+  const signer = await activeSigner();
+  if (!signer) return setStatus("connect a wallet or create a burner first");
+  try {
+    await (await pong.connect(signer).mint(ethers.parseEther("100"))).wait(1);
+    refreshBalances();
+  } catch (e) { errUntil = Date.now() + 10_000; setStatus(`mint failed (20-min cooldown): ${(e.shortMessage || "").slice(0, 50)}`); }
+};
+let errUntil = 0;
+async function refreshBalances() {
+  const a = activeAddress();
+  if (!a || Date.now() < errUntil) return;
+  try {
+    const eth = await provider.getBalance(a);
+    const pg = await pong.balanceOf(a);
+    setStatus(`${mode} ${short(a)} · ${ethers.formatEther(eth).slice(0,7)} ETH · ${ethers.formatEther(pg).slice(0,6)} PONG`);
+  } catch (e) {}
+}
+setInterval(refreshBalances, 8000);
+
+$("explorerLink").href = `https://explorer.testnet.chain.robinhood.com/address/${RAID}`;
+updateWhoami();
+setStatus(burner ? `burner ${short(burner.address)} ready` : "connect a wallet or create a burner to raid");
+</script>
+</body>
+</html>
