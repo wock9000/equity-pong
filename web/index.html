@@ -687,7 +687,9 @@ function renderHud() {
   const m = CHAIN.match; if (!m) return;
   if (CHAIN.sBull !== shownBull) { shownBull = CHAIN.sBull; $("sBull").textContent = shownBull; bump($("sBull")); }
   if (CHAIN.sBear !== shownBear) { shownBear = CHAIN.sBear; $("sBear").textContent = shownBear; bump($("sBear")); }
-  $("pot").textContent = (+ethers.formatEther(m.pot)).toFixed(6);
+  const potEth = +ethers.formatEther(m.pot);
+  $("pot").textContent = potEth >= 0.0005 ? potEth.toFixed(5) + " ETH"
+                       : (potEth * 1e9).toFixed(0) + " gwei";
   $("potMeta").textContent = `match #${m.id} · goals ${m.gBull}–${m.gBear} · 1% of every tap`;
   const span = Math.max(1, m.endTs - m.startTs), left = Math.max(0, m.endTs - Date.now() / 1000);
   $("ring").style.strokeDashoffset = (119.4 * (1 - left / span)).toFixed(1);
@@ -706,7 +708,7 @@ async function projectShare(m) {
     const teamVol = ahead === 1 ? md[5] : md[6];
     const share = teamVol > 0n ? (m.pot * mine) / teamVol : 0n;
     $("shareMeta").innerHTML = mine > 0n
-      ? `your share if it ends now: <span class="win">${(+ethers.formatEther(share)).toFixed(6)} ETH</span>`
+      ? `your share if it ends now: <span class="win">${(+ethers.formatEther(share) * 1e9).toFixed(0)} gwei</span>`
       : `<b>${ahead === 1 ? "Bulls" : "Bears"}</b> lead — join them to earn the pot`;
   } catch (e) {}
 }
